@@ -1,0 +1,16 @@
+:root { --bg: #fbf6e9; --ink: #3b2a1a; --muted: #6f5a44; --line: #e2d4b4; --accent: #4f8a2c; --box: #f3ead2; }
+@media (prefers-color-scheme: dark) { :root { --bg: #1d1a14; --ink: #efe6d2; --muted: #b9ab90; --line: #3a3326; --accent: #8cc864; --box: #282319; } }
+html { background: var(--bg); }
+body { max-width: 720px; margin: 0 auto; padding: 24px 16px 56px; font: 16px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+h1 { font-size: 1.7rem; line-height: 1.2; margin: 8px 0 4px; }
+h2 { font-size: 1.1rem; margin: 28px 0 6px; color: var(--accent); }
+a { color: var(--accent); }
+.meta { color: var(--muted); margin: 0 0 24px; }
+.lang { text-align: right; margin: 0; font-size: .9rem; }
+.ozet { background: var(--box); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+.ozet ul { margin: 6px 0 0; }
+ul { padding-left: 1.2em; }
+li { margin: 4px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 32px 0 16px; }
+.app { display: flex; gap: 16px; align-items: center; margin: 16px 0 24px; }
+.app img { width: 96px; height: 96px; image-rendering: pixelated; border-radius: 20px; }
