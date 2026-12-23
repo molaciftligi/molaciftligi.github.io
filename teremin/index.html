@@ -47,6 +47,7 @@ button:disabled{opacity:.55;cursor:default}
 .pane{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:end;min-height:60px}
 .pane[hidden]{display:none}
 @media(max-height:480px){#intro p{font-size:16px;margin-bottom:8px}h1{font-size:40px}.row{margin:12px 0}#note{font-size:36px}}
+#credit{flex-basis:100%;margin:0;font-size:13px;color:var(--mute)}#credit a{color:var(--brass)}
 #loopmsg{position:absolute;top:18px;left:18px;font-size:22px;pointer-events:none;text-shadow:0 1px 8px #000}
 #bar label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
 #bar input[type=range]{width:112px;height:38px;margin:0;accent-color:var(--brass)}
@@ -111,6 +112,7 @@ button:disabled{opacity:.55;cursor:default}
     <label>Notaya çekme<input type="range" id="snap" min="0" max="1" step=".01"></label>
     <label>Dizi<select id="scale"><option value="major">Majör</option><option value="minor">Minör</option><option value="penta">Pentatonik</option><option value="hicaz">Hicaz</option><option value="chrom">Kromatik</option></select></label>
     <label>Karar notası<select id="root"></select></label>
+    <p id="credit" hidden>Anonim türkü. Nota: <a href="https://github.com/MTG/SymbTr" target="_blank" rel="noopener">SymbTr</a> (<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.tr" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>), kısaltıldı. ↑ ↓ ara sesleri gösterir.</p>
   </div>
   <div class="pane" id="p-eslik" hidden>
     <label>Dem sesi<select id="drone"><option value="yok">Kapalı</option><option value="karar">Karar notası</option><option value="besli">Karar ve beşlisi</option></select></label>
@@ -132,19 +134,24 @@ const SCALES={chrom:[0,1,2,3,4,5,6,7,8,9,10,11],major:[0,2,4,5,7,9,11],minor:[0,
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
 const mod=(a,n)=>((a%n)+n)%n;
 
-/* ---- şarkılar: "yarım ses/vuruş", vuruş yazılmazsa 1 ---- */
+/* ---- şarkılar: "yarım ses/vuruş/sus", vuruş yazılmazsa 1 ---- */
 const T1="0 0 7 7 9 9 7/2 5 5 4 4 2 2 0/2",T2="7 7 5 5 4 4 2/2";
 const SONGS={
   nese:{ad:"Neşeye Övgü (Beethoven)",root:0,n:"4 4 5 7 7 5 4 2 0 0 2 4 4/1.5 2/.5 2/2 4 4 5 7 7 5 4 2 0 0 2 4 2/1.5 0/.5 0/2"},
   dahadun:{ad:"Daha Dün Annemizin",root:0,n:[T1,T2,T2,T1].join(" ")},
   frere:{ad:"Frère Jacques",root:0,n:"0 2 4 0 0 2 4 0 4 5 7/2 4 5 7/2 7/.5 9/.5 7/.5 5/.5 4 0 7/.5 9/.5 7/.5 5/.5 4 0 0 -5 0/2 0 -5 0/2"},
   ninni:{ad:"Ninni (Brahms)",root:0,n:"4/.5 4/.5 7/1.5 4/.5 4 7/2 4/.5 7/.5 12 11/1.5 9/.5 9 7 2/.5 4/.5 5 2 2/.5 4/.5 5/2 2/.5 5/.5 11/.5 9/.5 7 11 12/2 0/.5 0/.5 12/2 9/.5 5/.5 7/2 4/.5 0/.5 5 7 9 7/2 0/.5 0/.5 12/2 9/.5 5/.5 7/2 4/.5 0/.5 5 4 2 0/2"},
-  green:{ad:"Greensleeves",root:9,n:"9 12/2 14 16/1.5 17/.5 16 14/2 11 7/1.5 9/.5 11 12/2 9 9/1.5 8/.5 9 11/2 8 4/2 9 12/2 14 16/1.5 17/.5 16 14/2 11 7/1.5 9/.5 11 12/1.5 11/.5 9 8/1.5 6/.5 8 9/3"}
+  green:{ad:"Greensleeves",root:9,n:"9 12/2 14 16/1.5 17/.5 16 14/2 11 7/1.5 9/.5 11 12/2 9 9/1.5 8/.5 9 11/2 8 4/2 9 12/2 14 16/1.5 17/.5 16 14/2 11 7/1.5 9/.5 11 12/1.5 11/.5 9 8/1.5 6/.5 8 9/3"},
+  // anonim türküler; ezgiler SymbTr'den (github.com/MTG/SymbTr, CC BY-NC-SA 4.0) kısaltıldı, ondalıklar komadır
+  alli:{ad:"Allı Turnam (Keskin)",root:9,beat:0.6,src:1,n:"17.6/0.5 19/0.5 21/1.5 21/0.5 21 22.58 21/0.5 21/1.5 21/1.5 21/0.5 21/1.5 19/0.5/1 17.6/0.5 19/0.5 21/1.5 21/0.5 21 21/0.5 17.6/0.5 19/0.5 16/0.5 16/0.5 14/0.5 14/0.5 14/0.5 19/0.5 14/0.5 14/2/1 14 14/0.5 12 10.58/0.5 12 14/0.5 12/0.5 14/0.5 10.58 9/0.5 9/1.5 9/0.5 9/0.5 9/0.5 12 10.58 9/0.5 9/0.5 9/0.5 9/0.5 9 9"},
+  dane:{ad:"Dane Dane Benleri Var (Kırşehir)",root:9,beat:0.42,src:1,n:"16 16/0.5 16 16 16/0.5 16 16/0.5 16/0.5 16/0.5 17/0.5 16/0.5 17/0.5 17/0.5 19/0.5 17/0.5 16 16/0.5 14/0.5 14 16 16/0.5 14/0.5 12.85/0.5 14/0.5 14/0.5 14/0.5 14/0.5 12.85/0.5 12.85/0.5 14/0.5 12.85/1/1 16/0.5 16/0.5 16/0.5 14/0.5 14/0.5 12.85/0.5 14/0.5 14/0.5 16 16/0.5 14/0.5 14/0.5 12.85/0.5 14/0.5 12.85/0.5 14 14/0.5 12.85/0.5 12.85/0.5 10.13/0.5 10.13/0.5 10.13/0.5 12.85 12.85/0.5 10.13/1/0.5 9/0.5 9/0.5 10.13/0.5 9/0.5 9/2"},
+  gesi:{ad:"Gesi Bağları (Kayseri)",root:9,beat:0.45,src:1,n:"16/0.5 16/0.5 16 16 16 16 16/0.5 16 14/0.5 14/0.5 16 14/1 12/0.5 14 12 12/0.5 14/0.5 14/1.5 12/0.5 12/0.5 14/0.5 16/0.5 14/0.5 16/0.5 12/0.5 14 10.58/0.5 12 10.58/0.5 9/2/1 10.58/0.5 14/0.5 12/0.5 14/0.5 10.58 12 10.58/0.5 9/0.5 10.58 9 9/3"},
+  fidayda:{ad:"Fidayda (Ankara)",root:2,beat:0.42,src:1,n:"12/0.5 12/0.5 14 14 14 14/2 19/2 19/0.5 17.83/1.5 14.89 14.89/0.5 14/0.5 14/2 12/0.5 12/0.5 14 14 14 14/2 19/2 19/0.5 17.83/1.5 14.89 14.89/0.5 14/0.5 14/2 12 12/0.5 14/0.5 14 14/2 9 9 10 12 14 12 14/0.5 12/0.5 10/0.5 9/0.5 7/0.5 5/0.5 9/0.5 10 9/0.5 9 9/0.5 7/0.5 7 7/0.5 7/0.5 5 2.89 5 7/0.5 5/0.5 2.89 2.89/0.5 2/0.5 2/2"}
 };
 for(const k in SONGS){
-  const s=SONGS[k];s.notes=s.n.split(" ").map(x=>{const[a,b]=x.split("/");return{n:+a,len:+(b||1)}});
+  const s=SONGS[k];s.notes=s.n.split(" ").map(x=>{const[a,b,c]=x.split("/");return{n:+a,len:+(b||1),rest:+(c||0)}});
   const off=Math.min(...s.notes.map(x=>x.n))<0?12:0;s.notes.forEach(x=>x.n+=off);
-  s.oct=Math.ceil(Math.max(...s.notes.map(x=>x.n))/12);s.pcs=new Set(s.notes.map(x=>x.n%12));
+  s.oct=Math.ceil(Math.max(...s.notes.map(x=>x.n))/12);s.pcs=[...new Set(s.notes.map(x=>+(x.n%12).toFixed(2)))].sort((a,b)=>a-b);
   $("song").add(new Option(s.ad,k));
 }
 const song=()=>SONGS[S.song]||null;
@@ -190,7 +197,7 @@ function unbend(p){if(!real())return p;let u=p;for(let i=0;i<5;i++)u-=(.72*u+.28
 function fitSong(){
   const s=song();
   if(s&&+S.oct<s.oct){S.oct=String(s.oct);$("oct").value=S.oct}
-  $("scale").disabled=$("root").disabled=!!s;$("listen").disabled=$("again").disabled=!s;
+  $("scale").disabled=$("root").disabled=!!s;$("listen").disabled=$("again").disabled=!s;$("credit").hidden=!s?.src;
 }
 for(const b of document.querySelectorAll("[data-tab]"))b.onclick=()=>{
   const shut=b.getAttribute("aria-pressed")==="true"; // açık sekmeye basınca ayarlar kapanır, sahne büyür
@@ -372,9 +379,9 @@ $("listen").onclick=()=>{
   const o=ac.createOscillator(),a=ac.createGain(),t0=ac.currentTime+.15;o.type="triangle";a.gain.value=0;
   let t=0;const at=[];
   song().notes.forEach((x,i)=>{
-    const d=x.len*.48;at.push(t);
+    const bt=song().beat||.48,d=x.len*bt;at.push(t);
     o.frequency.setValueAtTime(440*Math.pow(2,(songMidi(i)-69)/12),t0+t);
-    a.gain.setTargetAtTime(.32,t0+t,.012);a.gain.setTargetAtTime(0,t0+t+d*.82,.025);t+=d;
+    a.gain.setTargetAtTime(.32,t0+t,.012);a.gain.setTargetAtTime(0,t0+t+d*.82,.025);t+=d+x.rest*bt;
   });
   o.connect(a).connect(out);o.start();o.stop(t0+t+.3);
   lis={o,at,t0,end:t+.2};$("listen").textContent="Dinlemeyi durdur";
@@ -427,11 +434,18 @@ function view(){
   if(k!==fit){fit=k;const[a,b,c,d]=k.split(",");Object.assign(vid.style,{width:a+"px",height:b+"px",left:c+"px",top:d+"px",right:"auto",bottom:"auto"})}
 }
 const midiX=m=>{const[a,b]=zone();return uToX(a+(b-a)*unbend((m-lowM())/(highM()-lowM())))};
-function inScale(m){const s=song();return s?s.pcs.has(mod(m,12)):SCALES[S.scale].includes(mod(m-S.root,12))}
+// a ile b arasındaki geçerli sesler; türkülerde komalı sesler de olur
+function notesIn(a,b){
+  const s=song(),r=[];
+  if(s){for(let o=Math.floor(a/12)*12;o<=b;o+=12)for(const p of s.pcs)if(o+p>=a-.01&&o+p<=b+.01)r.push(o+p)}
+  else for(let m=Math.ceil(a);m<=b;m++)if(SCALES[S.scale].includes(mod(m-S.root,12)))r.push(m);
+  return r;
+}
+const nearest=(l,x)=>l.reduce((a,b)=>Math.abs(b-x)<Math.abs(a-x)?b:a,l[0]??x);
+const noteName=m=>{const r=Math.round(m),d=m-r;return NAMES[mod(r,12)]+(d>.2?"↑":d<-.2?"↓":"")}; // ok: koma tiz ya da pes
 const rootPc=()=>song()?song().root:+S.root;
 function tune(raw){
-  let best=Math.round(raw),bd=99;
-  for(let m=Math.floor(raw)-6;m<=raw+7;m++)if(inScale(m)&&Math.abs(m-raw)<bd){bd=Math.abs(m-raw);best=m}
+  const best=nearest(notesIn(raw-7,raw+7),raw);
   return raw+(best-raw)*S.snap;
 }
 function toStage(l){
@@ -495,16 +509,16 @@ new ResizeObserver(resize).observe(stage);resize();
 const BONES=[[0,1,2,3,4],[0,5,6,7,8],[5,9,10,11,12],[9,13,14,15,16],[13,17,18,19,20],[0,17]];
 function draw(now){
   g.clearRect(0,0,W,H);
-  const top=yv(.2),bot=Math.min(yv(.86),H-(PHONE?48:64)),near=cur.midi==null||cur.cut?null:Math.round(cur.midi);
+  const top=yv(.2),bot=Math.min(yv(.86),H-(PHONE?48:64)),near=cur.midi==null||cur.cut?null:nearest(notesIn(lowM(),highM()),cur.midi);
   // nota çizgileri
   g.textAlign="center";g.font='400 14px "Josefin Sans",sans-serif';
   let lastLabel=-1e9;
-  for(let m=lowM();m<=highM();m++){
-    if(!inScale(m)||real()&&!song())continue; // gerçeğinde nota çizgisi yok, yalnızca şarkı kılavuzunda görünür
+  for(const m of notesIn(lowM(),highM())){
+    if(real()&&!song())continue; // gerçeğinde nota çizgisi yok, yalnızca şarkı kılavuzunda görünür
     const x=midiX(m),on=m===near&&cur.vol>0,root=mod(m,12)===rootPc();
     g.strokeStyle=on?"#f4e6c8":root?"rgba(217,169,78,.75)":"rgba(217,169,78,.3)";g.lineWidth=on?3:root?1.6:1;
     g.beginPath();g.moveTo(x,top);g.lineTo(x,bot);g.stroke();
-    if(on||Math.abs(x-lastLabel)>21){g.fillStyle=on?"#f4e6c8":"#d9b98a";g.fillText(NAMES[mod(m,12)],x,bot+18);lastLabel=x}
+    if(on||Math.abs(x-lastLabel)>21){g.fillStyle=on?"#f4e6c8":"#d9b98a";g.fillText(noteName(m),x,bot+18);lastLabel=x}
   }
   // şarkıda sıradaki notalar yukarıdan iner
   const sg=song();
@@ -518,7 +532,7 @@ function draw(now){
     for(let i=last;i>=guide.i;i--){
       const k=i-guide.i,x=midiX(songMidi(i)),y=y0-k*dy,r=k?13:22;
       g.fillStyle=k?"#5a3020":"#ff8a5c";g.beginPath();g.arc(x,y,r,0,7);g.fill();
-      g.fillStyle=k?"#f4e6c8":"#24130b";g.font=`600 ${k?12:16}px "Josefin Sans",sans-serif`;g.fillText(NAMES[mod(songMidi(i),12)],x,y+(k?4:6));
+      g.fillStyle=k?"#f4e6c8":"#24130b";g.font=`600 ${k?12:16}px "Josefin Sans",sans-serif`;g.fillText(noteName(songMidi(i)),x,y+(k?4:6));
       if(!k){g.strokeStyle="#f4e6c8";g.lineWidth=5;g.beginPath();g.arc(x,y,r+5,-Math.PI/2,-Math.PI/2+Math.PI*2*clamp(guide.hold/need(i)));g.stroke()}
     }
   }
