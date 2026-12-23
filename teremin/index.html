@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#2a1710">
+<title>Teremin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@300;400;600&display=swap">
+<style>
+:root{--wood:#2a1710;--wood2:#3b2217;--brass:#d9a94e;--cream:#f4e6c8;--mute:#b99f7e;--line:#5a3a28;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{display:grid;grid-template-rows:minmax(0,1fr) auto;height:100dvh;background:var(--wood);color:var(--cream);
+ font:400 16px/1.35 "Josefin Sans","Century Gothic",Futura,sans-serif}
+#stage{position:relative;overflow:hidden;background:#120906;touch-action:none}
+video,#cv{position:absolute;inset:0;width:100%;height:100%}
+video{object-fit:cover;transform:scaleX(-1);filter:grayscale(1) sepia(.55) brightness(.5) contrast(1.1);opacity:0;transition:opacity .6s}
+video.on{opacity:1}
+#read{position:absolute;top:16px;left:0;right:0;text-align:center;pointer-events:none;text-shadow:0 2px 14px #000}
+#note{font-size:clamp(40px,8vh,76px);font-weight:300;line-height:1;min-height:1em}
+#hz{color:var(--mute);font-variant-numeric:tabular-nums;min-height:1.35em}
+#hint{position:absolute;bottom:14px;left:16px;right:16px;text-align:center;pointer-events:none;text-shadow:0 1px 8px #000}
+#intro{position:absolute;inset:0;display:grid;place-items:center;padding:20px;overflow:auto;background:rgba(18,9,6,.72);touch-action:auto}
+#intro[hidden]{display:none}
+#intro>div{max-width:520px}
+h1{font-size:clamp(44px,9vw,84px);font-weight:300;margin:0 0 12px;line-height:1}
+#intro p{margin:0 0 14px;font-size:18px}
+#intro .small{font-size:15px;color:var(--mute)}
+#err{color:#ffb59a}
+#err:empty{display:none}
+button,select{font:inherit;color:var(--cream);background:var(--wood2);border:1px solid var(--line);border-radius:4px;padding:9px 12px 6px;min-height:38px;cursor:pointer}
+button:hover,select:hover{border-color:var(--brass)}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.main{background:var(--brass);color:#24130b;border-color:var(--brass);font-weight:600;font-size:18px;padding:13px 22px 9px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0 18px}
+#bar{padding:10px max(18px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));border-top:2px solid var(--brass);max-height:46dvh;overflow:auto}
+#tabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px}
+#tabs [data-tab]{background:none;border-color:transparent;color:var(--mute)}
+#tabs [data-tab]:hover{color:var(--cream)}
+#tabs [aria-pressed=true]{color:var(--cream);border-color:var(--brass)}
+.pane{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:end;min-height:60px}
+.pane[hidden]{display:none}
+@media(max-height:480px){#intro p{font-size:16px;margin-bottom:8px}h1{font-size:40px}.row{margin:12px 0}#note{font-size:36px}}
+#loopmsg{position:absolute;top:18px;left:18px;font-size:22px;pointer-events:none;text-shadow:0 1px 8px #000}
+#bar label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+#bar input[type=range]{width:112px;height:38px;margin:0;accent-color:var(--brass)}
+#rec.on{background:#a3341f;border-color:#a3341f}
+#bar .end{display:flex;gap:8px;margin-left:auto}
+@media(max-width:640px){#bar{padding:8px 12px max(10px,env(safe-area-inset-bottom))}.pane{gap:10px 14px}#loopmsg{top:auto;bottom:44px;left:0;right:0;text-align:center}#bar input[type=range]{width:96px}}
+</style>
+</head>
+<body>
+<main id="stage">
+  <video id="vid" playsinline muted></video>
+  <canvas id="cv"></canvas>
+  <div id="read"><div id="note"></div><div id="hz"></div></div>
+  <div id="loopmsg"></div>
+  <div id="hint" role="status"></div>
+  <div id="intro"><div>
+    <h1>Teremin</h1>
+    <p id="how">Bir elin antene yaklaştıkça ses incelir. Öteki elin halkadan yükseldikçe ses açılır, halkaya inince susar.</p>
+    <p class="small" id="where">Kameradan yaklaşık bir metre uzakta dur, iki elin de görünsün. Görüntü cihazından çıkmaz. El takip modeli ilk açılışta internetten yüklenir.</p>
+    <div class="row"><button class="main" id="go">Kamerayla çal</button><button id="mouse">Fareyle dene</button></div>
+    <p id="err" role="alert"></p>
+  </div></div>
+</main>
+<section id="bar" aria-label="Ayarlar">
+  <div id="tabs">
+    <button data-tab="calgi" aria-pressed="true">Çalgı</button><button data-tab="ses" aria-pressed="false">Ses</button><button data-tab="nota" aria-pressed="false">Nota ve şarkı</button><button data-tab="eslik" aria-pressed="false">Eşlik</button>
+    <div class="end"><button id="rec" disabled>Kaydet</button><button id="stop" disabled>Durdur</button></div>
+  </div>
+  <div class="pane" id="p-calgi">
+    <label>Çalma<select id="mode"><option value="iki">İki el</option><option value="tek">Tek el</option></select></label>
+    <label>Anten<select id="side"><option value="sag">Sağda</option><option value="sol">Solda</option></select></label>
+    <label>En kalın nota<select id="low"><option value="36">Do 2</option><option value="48">Do 3</option><option value="60">Do 4</option></select></label>
+    <label>Aralık<select id="oct"><option value="1">1 oktav</option><option value="2">2 oktav</option><option value="3">3 oktav</option><option value="4">4 oktav</option></select></label>
+    <label>Parmakla kesme<select id="cut"><option value="acik">Açık</option><option value="kapali">Kapalı</option></select></label>
+  </div>
+  <div class="pane" id="p-ses" hidden>
+    <label>Ses rengi<select id="tone"><option value="klasik">Klasik teremin</option><option value="sinus">Saf sinüs</option><option value="cello">Çello</option><option value="vokal">İnsan sesi</option></select></label>
+    <label>Titreşim<input type="range" id="vib" min="0" max="60" step="1"></label>
+    <label>Yankı<input type="range" id="rev" min="0" max="1" step=".01"></label>
+    <label>Ses düzeyi<input type="range" id="vol" min="0" max="1" step=".01"></label>
+  </div>
+  <div class="pane" id="p-nota" hidden>
+    <label>Şarkı<select id="song"><option value="">Serbest çalış</option></select></label>
+    <button id="listen" disabled>Ezgiyi dinle</button>
+    <button id="again" disabled>Baştan al</button>
+    <label>Notaya çekme<input type="range" id="snap" min="0" max="1" step=".01"></label>
+    <label>Dizi<select id="scale"><option value="major">Majör</option><option value="minor">Minör</option><option value="penta">Pentatonik</option><option value="hicaz">Hicaz</option><option value="chrom">Kromatik</option></select></label>
+    <label>Karar notası<select id="root"></select></label>
+  </div>
+  <div class="pane" id="p-eslik" hidden>
+    <label>Dem sesi<select id="drone"><option value="yok">Kapalı</option><option value="karar">Karar notası</option><option value="besli">Karar ve beşlisi</option></select></label>
+    <label>Eşlik düzeyi<input type="range" id="back" min="0" max="1" step=".01"></label>
+    <label>Döngü uzunluğu<select id="llen"><option value="4">4 saniye</option><option value="8">8 saniye</option><option value="12">12 saniye</option><option value="16">16 saniye</option></select></label>
+    <button id="loopAdd" disabled>Döngü kaydet</button>
+    <button id="loopUndo" disabled>Son katmanı sil</button>
+    <button id="loopClear" disabled>Döngüyü temizle</button>
+  </div>
+</section>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const VER="1.5.0";
+const LIB=`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VER}`;
+const MODEL="https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
+const NAMES=["Do","Do♯","Re","Mi♭","Mi","Fa","Fa♯","Sol","La♭","La","Si♭","Si"];
+const SCALES={chrom:[0,1,2,3,4,5,6,7,8,9,10,11],major:[0,2,4,5,7,9,11],minor:[0,2,3,5,7,8,10],penta:[0,2,4,7,9],hicaz:[0,1,4,5,7,8,10]};
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const mod=(a,n)=>((a%n)+n)%n;
+
+/* ---- şarkılar: "yarım ses/vuruş", vuruş yazılmazsa 1 ---- */
+const T1="0 0 7 7 9 9 7/2 5 5 4 4 2 2 0/2",T2="7 7 5 5 4 4 2/2";
+const SONGS={
+  nese:{ad:"Neşeye Övgü (Beethoven)",root:0,n:"4 4 5 7 7 5 4 2 0 0 2 4 4/1.5 2/.5 2/2 4 4 5 7 7 5 4 2 0 0 2 4 2/1.5 0/.5 0/2"},
+  dahadun:{ad:"Daha Dün Annemizin",root:0,n:[T1,T2,T2,T1].join(" ")},
+  frere:{ad:"Frère Jacques",root:0,n:"0 2 4 0 0 2 4 0 4 5 7/2 4 5 7/2 7/.5 9/.5 7/.5 5/.5 4 0 7/.5 9/.5 7/.5 5/.5 4 0 0 -5 0/2 0 -5 0/2"},
+  ninni:{ad:"Ninni (Brahms)",root:0,n:"4/.5 4/.5 7/1.5 4/.5 4 7/2 4/.5 7/.5 12 11/1.5 9/.5 9 7 2/.5 4/.5 5 2 2/.5 4/.5 5/2 2/.5 5/.5 11/.5 9/.5 7 11 12/2 0/.5 0/.5 12/2 9/.5 5/.5 7/2 4/.5 0/.5 5 7 9 7/2 0/.5 0/.5 12/2 9/.5 5/.5 7/2 4/.5 0/.5 5 4 2 0/2"},
+  green:{ad:"Greensleeves",root:9,n:"9 12/2 14 16/1.5 17/.5 16 14/2 11 7/1.5 9/.5 11 12/2 9 9/1.5 8/.5 9 11/2 8 4/2 9 12/2 14 16/1.5 17/.5 16 14/2 11 7/1.5 9/.5 11 12/1.5 11/.5 9 8/1.5 6/.5 8 9/3"}
+};
+for(const k in SONGS){
+  const s=SONGS[k];s.notes=s.n.split(" ").map(x=>{const[a,b]=x.split("/");return{n:+a,len:+(b||1)}});
+  const off=Math.min(...s.notes.map(x=>x.n))<0?12:0;s.notes.forEach(x=>x.n+=off);
+  s.oct=Math.ceil(Math.max(...s.notes.map(x=>x.n))/12);s.pcs=new Set(s.notes.map(x=>x.n%12));
+  $("song").add(new Option(s.ad,k));
+}
+const song=()=>SONGS[S.song]||null;
+
+/* ---- ayarlar ---- */
+const PHONE=matchMedia("(pointer:coarse)").matches;
+const S={mode:"iki",side:"sag",tone:"klasik",low:"48",oct:"2",scale:"major",root:"0",snap:.35,vib:8,rev:.3,vol:.7,cut:"acik",song:"",drone:"yok",back:.6,llen:"8"};
+if(PHONE){S.mode="tek";$("mouse").textContent="Dokunarak dene";
+  $("how").textContent="Elin sağdaki antene yaklaştıkça ses incelir, yukarı kalktıkça ses açılır. Baş ve işaret parmağını birleştirince susar.";
+  $("where").textContent="Telefonu bir yere daya, elin kadraja sığacak kadar uzaklaş. Görüntü cihazından çıkmaz. El takip modeli ilk açılışta iner, yaklaşık 20 MB.";} // dar kadrajda tek el rahat
+try{Object.assign(S,JSON.parse(localStorage.getItem("teremin")||"{}"))}catch{}
+NAMES.forEach((n,i)=>$("root").add(new Option(n,i)));
+for(const k in S){
+  const el=$(k); if(!el)continue;
+  el.value=S[k];
+  el.addEventListener("input",()=>{
+    S[k]=el.type==="range"?+el.value:el.value;
+    try{localStorage.setItem("teremin",JSON.stringify(S))}catch{}
+    if(k==="mode"||k==="side"||k==="cut")resetHands();
+    if(k==="mode")landmarker?.setOptions({numHands:S.mode==="tek"?1:2}); // tek el aramak daha hızlı
+    if(k==="song"||k==="oct")fitSong(k==="song");
+    if(k==="song")restartSong();
+    applySound();
+  });
+}
+
+function fitSong(){
+  const s=song();
+  if(s&&+S.oct<s.oct){S.oct=String(s.oct);$("oct").value=S.oct}
+  $("scale").disabled=$("root").disabled=!!s;$("listen").disabled=$("again").disabled=!s;
+}
+for(const b of document.querySelectorAll("[data-tab]"))b.onclick=()=>{
+  const shut=b.getAttribute("aria-pressed")==="true"; // açık sekmeye basınca ayarlar kapanır, sahne büyür
+  for(const o of document.querySelectorAll("[data-tab]")){const on=o===b&&!shut;o.setAttribute("aria-pressed",on);$("p-"+o.dataset.tab).hidden=!on}
+};
+
+/* ---- ses ---- */
+let ac,osc,amp,vibG,lp,formants,wet,master,recDest,out,backG,drones,tap;
+const partials={
+  klasik:[1,.42,.2,.11,.05,.03],
+  sinus:[1],
+  cello:[1,.75,.55,.5,.32,.3,.2,.16,.13,.1,.08,.06,.05,.04],
+  vokal:Array.from({length:22},(_,i)=>1/Math.pow(i+1,1.15))
+};
+function initAudio(){
+  if(ac)return;
+  try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch{} // iPhone sessiz modda da çalsın
+  ac=new (window.AudioContext||window.webkitAudioContext)({latencyHint:"interactive"});
+  osc=ac.createOscillator();
+  lp=ac.createBiquadFilter();lp.type="lowpass";lp.Q.value=.5;
+  formants=[[650,1.8],[1100,3],[2700,4]].map(([f,q])=>{const b=ac.createBiquadFilter();b.type="peaking";b.frequency.value=f;b.Q.value=q;b.gain.value=0;return b});
+  amp=ac.createGain();amp.gain.value=0;
+  const lfo=ac.createOscillator();lfo.frequency.value=5.6;vibG=ac.createGain();lfo.connect(vibG).connect(osc.detune);lfo.start();
+  const rv=ac.createConvolver(),len=ac.sampleRate*2.6|0,buf=ac.createBuffer(2,len,ac.sampleRate);
+  for(let c=0;c<2;c++){const d=buf.getChannelData(c);let y=0;for(let i=0;i<len;i++){const t=i/len;y+=((Math.random()*2-1)-y)*(.6-.45*t);d[i]=y*Math.pow(1-t,3)}}
+  rv.buffer=buf;
+  wet=ac.createGain();master=ac.createGain();
+  const comp=ac.createDynamicsCompressor();comp.threshold.value=-12;
+  osc.connect(lp);let n=lp;for(const f of formants){n.connect(f);n=f}
+  n.connect(amp);amp.connect(master);amp.connect(rv);rv.connect(wet).connect(master);
+  master.connect(comp);comp.connect(ac.destination);out=comp;
+  backG=ac.createGain();backG.connect(comp);
+  const dl=ac.createBiquadFilter();dl.type="lowpass";dl.frequency.value=750;dl.connect(backG);
+  drones=[["sawtooth",0,.16],["triangle",12,.2],["triangle",19,.14],["sawtooth",12.05,.05]].map(([type,semi,lev])=>{
+    const o=ac.createOscillator(),a=ac.createGain();o.type=type;a.gain.value=0;o.connect(a).connect(dl);o.start();return{o,a,semi,lev}});
+  initTap();
+  if(ac.createMediaStreamDestination){recDest=ac.createMediaStreamDestination();comp.connect(recDest)}
+  osc.start();applySound();
+}
+function applySound(){
+  if(!ac)return;
+  const p=partials[S.tone]||partials.klasik,re=new Float32Array(p.length+1),im=new Float32Array(p.length+1);
+  p.forEach((v,i)=>im[i+1]=v);
+  osc.setPeriodicWave(ac.createPeriodicWave(re,im));
+  const t=ac.currentTime,v=S.tone==="vokal";
+  formants.forEach((f,i)=>f.gain.setTargetAtTime(v?[13,11,9][i]:0,t,.03));
+  vibG.gain.setTargetAtTime(S.vib,t,.05);
+  wet.gain.setTargetAtTime(S.rev*1.6,t,.05);
+  master.gain.setTargetAtTime(S.vol*(v?.35:.6),t,.05);
+  backG.gain.setTargetAtTime(S.back*1.3,t,.05);
+  const root=36+(song()?song().root:+S.root);
+  for(const d of drones){
+    d.o.frequency.setTargetAtTime(440*Math.pow(2,(root+d.semi-69)/12),t,.05);
+    const on=source&&S.drone!=="yok"&&(d.semi!==19||S.drone==="besli");
+    d.a.gain.setTargetAtTime(on?d.lev:0,t,.35);
+  }
+}
+let sounding=false,openedAt=-9;
+function play(midi,vol,cut){
+  if(!ac)return;
+  const t=ac.currentTime,was=sounding;
+  sounding=midi!=null&&vol>0&&!cut;
+  if(sounding&&!was)openedAt=t;
+  if(midi!=null){
+    const f=440*Math.pow(2,(midi-69)/12);
+    if(sounding&&!was&&amp.gain.value<.03){osc.frequency.cancelScheduledValues(t);osc.frequency.setValueAtTime(f,t)}
+    else if(!cut)osc.frequency.setTargetAtTime(f,t,clamp(step*.45,.012,.03)); // kesikken perde kaymasın
+    lp.frequency.setTargetAtTime(Math.min(12000,900+f*5),t,.03);
+  }
+  amp.gain.setTargetAtTime(sounding?vol*vol:0,t,sounding?(S.cut==="acik"&&t-openedAt<.12?.01:.025):cut?.014:.06);
+}
+
+/* ---- döngü: çalınan sesi örnek hassasiyetinde yakalar ---- */
+let layers=[],loopStart=0,loopLen=0,arm=null;
+async function initTap(){
+  try{
+    const code=`registerProcessor("tap",class extends AudioWorkletProcessor{
+      constructor(){super();this.j=null;this.port.onmessage=e=>{const m=e.data;this.j=m?{s:m.s,n:m.n,b:[new Float32Array(m.n),new Float32Array(m.n)]}:null}}
+      process(inp){const j=this.j;if(!j)return true;const a=inp[0];
+        for(let i=0;i<128;i++){const k=currentFrame+i-j.s;if(k<0||k>=j.n)continue;if(a.length){j.b[0][k]=a[0][i];j.b[1][k]=(a[1]||a[0])[i]}}
+        if(currentFrame+128>=j.s+j.n){this.port.postMessage(j.b,j.b.map(x=>x.buffer));this.j=null}
+        return true}})`;
+    await ac.audioWorklet.addModule("data:text/javascript,"+encodeURIComponent(code));
+    tap=new AudioWorkletNode(ac,"tap",{numberOfInputs:1,numberOfOutputs:1});
+    master.connect(tap);tap.connect(ac.destination);
+    tap.port.onmessage=e=>addLayer(e.data);
+  }catch(e){console.warn("Döngü kullanılamıyor",e)}
+  loopUI();
+}
+function addLayer(b){
+  if(!arm)return;
+  const sr=ac.sampleRate,n=b[0].length,fade=sr*.012|0,buf=ac.createBuffer(2,n,sr);
+  b.forEach((d,c)=>{for(let i=0;i<fade;i++){d[i]*=i/fade;d[n-1-i]*=i/fade}buf.copyToChannel(d,c)});
+  if(!layers.length){loopLen=n;loopStart=arm.s+n}
+  const src=ac.createBufferSource(),a=ac.createGain(),at=ac.currentTime+.03;
+  src.buffer=buf;src.loop=true;src.connect(a).connect(backG);
+  a.gain.setValueAtTime(0,at);a.gain.linearRampToValueAtTime(1.1,at+.02);
+  src.start(at,mod(Math.round(at*sr)-loopStart,loopLen)/sr);
+  layers.push({src,a});arm=null;loopUI();
+}
+function dropLayer(l){const t=ac.currentTime;l.a.gain.cancelScheduledValues(t);l.a.gain.setTargetAtTime(0,t,.02);l.src.stop(t+.2)}
+function loopUI(){
+  const ok=!!(tap&&source);
+  $("loopAdd").disabled=!ok||(!arm&&layers.length>=6);
+  $("loopAdd").textContent=arm?"Kaydı iptal et":layers.length?"Katman ekle":"Döngü kaydet";
+  $("loopUndo").disabled=$("loopClear").disabled=!layers.length||!!arm;
+  $("llen").disabled=!!layers.length||!!arm;
+}
+function disarm(){if(arm){tap.port.postMessage(null);arm=null}}
+function clearLoop(){disarm();layers.forEach(dropLayer);layers=[];loopUI()}
+$("loopAdd").onclick=()=>{
+  if(arm){disarm();loopUI();return}
+  const sr=ac.sampleRate,now=Math.round(ac.currentTime*sr);
+  let s=now+3*sr,n=S.llen*sr;
+  if(layers.length){n=loopLen;s=loopStart+Math.ceil((now+1.5*sr-loopStart)/n)*n} // katman döngü başında girer
+  arm={s,n};tap.port.postMessage(arm);loopUI();
+};
+$("loopUndo").onclick=()=>{dropLayer(layers.pop());loopUI()};
+$("loopClear").onclick=clearLoop;
+function loopStatus(){
+  let t="";
+  if(arm){const d=arm.s/ac.sampleRate-ac.currentTime;t=d>0?"Kayıt başlıyor: "+Math.ceil(d):"● Kaydediliyor: "+Math.max(0,Math.ceil(d+arm.n/ac.sampleRate))}
+  else if(layers.length)t="Döngü: "+layers.length+" katman";
+  if($("loopmsg").textContent!==t)$("loopmsg").textContent=t;
+}
+
+/* ---- şarkı kılavuzu ---- */
+let guide={i:0,hold:0,t0:0,done:0},lis=null;
+function restartSong(){stopListen();guide={i:0,hold:0,t0:0,done:0}}
+const songMidi=i=>lowM()+song().notes[i].n;
+const need=i=>clamp(song().notes[i].len*.28,.2,.8);
+function stepSong(now,dt){
+  const s=song();if(!s)return "";
+  if(lis){
+    const t=ac.currentTime-lis.t0;
+    if(t>=lis.end){restartSong();return ""}
+    guide.i=Math.max(0,lis.at.findLastIndex(a=>a<=t));return "Ezgiyi dinliyorsun";
+  }
+  if(guide.done){if(now-guide.done>5)restartSong();return `Bitti! ${guide.sec} saniyede çaldın`}
+  if(cur.midi==null||cur.vol<=0||cur.cut)return "";
+  const diff=songMidi(guide.i)-cur.midi;
+  if(Math.abs(diff)<.45){
+    if(!guide.t0)guide.t0=now;
+    guide.hold+=dt;
+    if(guide.hold>=need(guide.i)){
+      guide.hold=0;guide.i++;
+      if(guide.i>=s.notes.length){guide.i=s.notes.length-1;guide.done=now;guide.sec=Math.round(now-guide.t0)}
+    }
+    return "Güzel, tut";
+  }
+  guide.hold=Math.max(0,guide.hold-dt);
+  return diff>0?"Antene yaklaş":"Antenden uzaklaş";
+}
+function stopListen(){
+  if(lis){try{lis.o.stop()}catch{}lis=null}
+  $("listen").textContent="Ezgiyi dinle";
+}
+$("again").onclick=restartSong;
+$("listen").onclick=()=>{
+  if(lis){restartSong();return}
+  restartSong();initAudio();ac.resume();
+  const o=ac.createOscillator(),a=ac.createGain(),t0=ac.currentTime+.15;o.type="triangle";a.gain.value=0;
+  let t=0;const at=[];
+  song().notes.forEach((x,i)=>{
+    const d=x.len*.48;at.push(t);
+    o.frequency.setValueAtTime(440*Math.pow(2,(songMidi(i)-69)/12),t0+t);
+    a.gain.setTargetAtTime(.32,t0+t,.012);a.gain.setTargetAtTime(0,t0+t+d*.82,.025);t+=d;
+  });
+  o.connect(a).connect(out);o.start();o.stop(t0+t+.3);
+  lis={o,at,t0,end:t+.2};$("listen").textContent="Dinlemeyi durdur";
+};
+
+/* ---- el takibi ---- */
+class OneEuro{ // yavaşken titremeyi süzer, hızlıyken gecikmez; at() kareler arasını tahmin eder
+  constructor(min=1.2,beta=40){this.min=min;this.beta=beta;this.x=null}
+  at(now){
+    if(this.x==null)return 0;
+    const k=clamp((Math.abs(this.v)-.02)/.12); // el duruyorsa tahmin yok, titremez
+    const goal=this.x+this.v*clamp(now-this.t,0,.12)*k*.4;
+    this.o=this.o==null?goal:this.o+(goal-this.o)*(1-Math.exp(-(now-this.ot)/.012));
+    this.ot=now;return this.o;
+  }
+  f(x,t){
+    if(this.x==null){this.x=x;this.d=this.v=0;this.t=t;this.o=null;return x}
+    const dt=Math.max(.001,t-this.t);this.t=t;
+    const a=c=>1/(1+1/(2*Math.PI*c*dt));
+    if(t-(this.lt??-9)>1e-4){const r=(x-(this.lx??x))/dt;this.v+=a(8)*(r-this.v)}
+    this.lx=x;this.lt=t;
+    this.d+=a(3)*((x-this.x)/dt-this.d);
+    this.x+=a(this.min+this.beta*Math.abs(this.d))*(x-this.x);
+    return this.x;
+  }
+}
+const vid=$("vid"),stage=$("stage"),cv=$("cv"),g=cv.getContext("2d");
+let W=1,H=1,source=null,landmarker=null,stream=null,lastFrame=-1,hands=[],mouse=null,pinched=false;
+let P,V; // perde eli, ses eli
+function resetHands(){pinched=false;P={x:0,seen:-9,fx:new OneEuro()};V={y:0,seen:-9,fy:new OneEuro()}}
+resetHands();
+const single=()=>S.mode==="tek"||source==="mouse";
+const flip=()=>S.side==="sol";
+// u: 0 = antenden en uzak kenar, 1 = anten tarafındaki kenar
+const zone=()=>single()?[.08,.88]:[.4,.88];
+const Y0=.8,Y1=.24; // halka yüksekliği ve en yüksek ses
+const lowM=()=>+S.low,highM=()=>+S.low+12*S.oct;
+const uToX=u=>(flip()?1-u:u)*W;
+const midiX=m=>{const[a,b]=zone();return uToX(a+(b-a)*(m-lowM())/(highM()-lowM()))};
+function inScale(m){const s=song();return s?s.pcs.has(mod(m,12)):SCALES[S.scale].includes(mod(m-S.root,12))}
+const rootPc=()=>song()?song().root:+S.root;
+function tune(raw){
+  let best=Math.round(raw),bd=99;
+  for(let m=Math.floor(raw)-6;m<=raw+7;m++)if(inScale(m)&&Math.abs(m-raw)<bd){bd=Math.abs(m-raw);best=m}
+  return raw+(best-raw)*S.snap;
+}
+function toStage(l){
+  const s=Math.max(W/vid.videoWidth,H/vid.videoHeight),w=vid.videoWidth*s,h=vid.videoHeight*s;
+  return{x:W-(l.x*w-(w-W)/2),y:l.y*h-(h-H)/2};
+}
+function track(now){
+  if(source==="mouse"){
+    if(mouse){feedP(mouse.x/W,now,now);feedV(mouse.y/H,now,now);pinched=!!mouse.down}
+    return;
+  }
+  if(!landmarker||vid.readyState<2||vid.currentTime===lastFrame)return;
+  lastFrame=vid.currentTime;
+  onHands(landmarker.detectForVideo(vid,now*1000).landmarks,now);
+}
+// Baş ve işaret parmağı ucu arası, avuç boyuna göre. Açılma eşiği daha yüksek ki sınırda titremesin.
+function pinch(pts){
+  const d=(a,b)=>Math.hypot(pts[a].x-pts[b].x,pts[a].y-pts[b].y);
+  return d(4,8)/Math.max(d(0,5),d(0,17),1)<(pinched?.38:.25);
+}
+function onHands(lms,t){
+  if(source!=="cam"||!vid.videoWidth)return;
+  const now=performance.now()/1000,cutOn=S.cut==="acik";
+  hands=lms.map(l=>{
+    const pts=l.map(toStage),u=pts[8].x/W;
+    return{pts,u:flip()?1-u:u,y:(pts[0].y+pts[5].y+pts[17].y)/3/H,role:"",tip:8};
+  }).sort((a,b)=>b.u-a.u);
+  let p=null,v=null;
+  if(single()){
+    p=v=hands[0];
+    if(p&&cutOn)p.tip=5; // parmak kapanınca perde kaymasın diye boğum izlenir
+  }else if(hands.length>1){p=hands[0];v=hands[1]}
+  else if(hands[0]){if(hands[0].u>zone()[0]-.05)p=hands[0];else v=hands[0]}
+  if(v){v.role="v";feedV(v.y,t,now);pinched=cutOn&&pinch(v.pts);v.cut=pinched}
+  if(p){p.role="p";feedP(p.pts[p.tip].x/W,t,now)}
+}
+function feedP(x,t,now){if(now-P.seen>.4)P.fx=new OneEuro();P.fx.f(x,t);P.seen=now}
+function feedV(y,t,now){if(now-V.seen>.4)V.fy=new OneEuro();V.fy.f(y,t);V.seen=now}
+
+/* ---- çizim ---- */
+const trail=[];let cur={midi:null,vol:0};
+function resize(){
+  const d=Math.min(2,devicePixelRatio||1);W=stage.clientWidth||1;H=stage.clientHeight||1;
+  cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);
+}
+new ResizeObserver(resize).observe(stage);resize();
+const BONES=[[0,1,2,3,4],[0,5,6,7,8],[5,9,10,11,12],[9,13,14,15,16],[13,17,18,19,20],[0,17]];
+function draw(now){
+  g.clearRect(0,0,W,H);
+  const top=H*.2,bot=Math.min(H*.86,H-64),near=cur.midi==null||cur.cut?null:Math.round(cur.midi);
+  // nota çizgileri
+  g.textAlign="center";g.font='400 14px "Josefin Sans",sans-serif';
+  let lastLabel=-1e9;
+  for(let m=lowM();m<=highM();m++){
+    if(!inScale(m))continue;
+    const x=midiX(m),on=m===near&&cur.vol>0,root=mod(m,12)===rootPc();
+    g.strokeStyle=on?"#f4e6c8":root?"rgba(217,169,78,.75)":"rgba(217,169,78,.3)";g.lineWidth=on?3:root?1.6:1;
+    g.beginPath();g.moveTo(x,top);g.lineTo(x,bot);g.stroke();
+    if(on||Math.abs(x-lastLabel)>21){g.fillStyle=on?"#f4e6c8":"#d9b98a";g.fillText(NAMES[mod(m,12)],x,bot+18);lastLabel=x}
+  }
+  // şarkıda sıradaki notalar yukarıdan iner
+  const sg=song();
+  if(sg&&source&&!guide.done){
+    const y0=H*.56,dy=H*.075,x0=midiX(songMidi(guide.i)),hw=Math.abs(midiX(lowM()+.45)-midiX(lowM()));
+    g.fillStyle="rgba(255,138,92,.2)";g.fillRect(x0-hw,top,hw*2,bot-top);
+    g.strokeStyle="rgba(255,138,92,.45)";g.lineWidth=2;g.beginPath();
+    const last=Math.min(sg.notes.length-1,guide.i+4);
+    for(let i=guide.i;i<=last;i++)g.lineTo(midiX(songMidi(i)),y0-(i-guide.i)*dy);
+    g.stroke();
+    for(let i=last;i>=guide.i;i--){
+      const k=i-guide.i,x=midiX(songMidi(i)),y=y0-k*dy,r=k?13:22;
+      g.fillStyle=k?"#5a3020":"#ff8a5c";g.beginPath();g.arc(x,y,r,0,7);g.fill();
+      g.fillStyle=k?"#f4e6c8":"#24130b";g.font=`600 ${k?12:16}px "Josefin Sans",sans-serif`;g.fillText(NAMES[mod(songMidi(i),12)],x,y+(k?4:6));
+      if(!k){g.strokeStyle="#f4e6c8";g.lineWidth=5;g.beginPath();g.arc(x,y,r+5,-Math.PI/2,-Math.PI/2+Math.PI*2*clamp(guide.hold/need(i)));g.stroke()}
+    }
+  }
+  // döngünün neresindeyiz
+  if(layers.length){const k=mod(ac.currentTime*ac.sampleRate-loopStart,loopLen)/loopLen;g.fillStyle="#d9a94e";g.fillRect(0,0,W*k,4)}
+  // anten
+  const ax=uToX(.94);
+  const e=cur.midi==null||cur.cut?0:cur.vol;
+  if(e>0)for(let i=0;i<4;i++){
+    const r=((now*.5+i/4)%1);g.strokeStyle=`rgba(217,169,78,${(1-r)*.5*e})`;g.lineWidth=1.5;
+    g.beginPath();g.ellipse(ax,H*.5,r*W*.12,H*(.3+r*.1),0,0,7);g.stroke();
+  }
+  g.lineCap="round";g.strokeStyle="#7c5520";g.lineWidth=9;g.beginPath();g.moveTo(ax,H*.14);g.lineTo(ax,H);g.stroke();
+  g.strokeStyle="#eec878";g.lineWidth=3;g.beginPath();g.moveTo(ax-1.5,H*.14);g.lineTo(ax-1.5,H);g.stroke();
+  // ses halkası ve göstergesi
+  const lx=uToX(single()?.035:.17),rx=single()?W*.022:Math.min(W*.11,130),ly=H*Y0;
+  g.strokeStyle="#7c5520";g.lineWidth=9;g.beginPath();g.ellipse(lx,ly,rx,rx*.28,0,0,7);g.stroke();
+  g.strokeStyle="#eec878";g.lineWidth=3;g.beginPath();g.ellipse(lx,ly-1.5,rx,rx*.28,0,0,7);g.stroke();
+  const mt=H*Y1,mb=ly-rx*.28-12;
+  g.lineWidth=4;g.strokeStyle="rgba(217,169,78,.25)";g.beginPath();g.moveTo(lx,mb);g.lineTo(lx,mt);g.stroke();
+  const lev=now-V.seen<.25?volOf():0;
+  if(lev>0){g.strokeStyle=cur.cut?"#8a6f55":"#f4e6c8";g.lineWidth=6;g.beginPath();g.moveTo(lx,mb);g.lineTo(lx,mb+(mt-mb)*lev);g.stroke()}
+  // sesin izi: duman gibi yükselir
+  while(trail.length&&now-trail[0].t>3)trail.shift();
+  for(let i=1;i<trail.length;i++){
+    const a=trail[i-1],b=trail[i];if(b.t-a.t>.15||!a.v||!b.v)continue;
+    const k=1-(now-b.t)/3;
+    g.strokeStyle=`rgba(244,230,200,${k*.8})`;g.lineWidth=1+b.v*9*k;
+    g.beginPath();g.moveTo(midiX(a.m),a.y-(now-a.t)*H*.13);g.lineTo(midiX(b.m),b.y-(now-b.t)*H*.13);g.stroke();
+  }
+  // eller
+  if(source==="cam")for(const h of hands){
+    g.strokeStyle=h.role==="p"?"#eec878":h.role==="v"?"#8fc7b5":"rgba(244,230,200,.3)";g.lineWidth=3;g.lineJoin="round";
+    for(const b of BONES){g.beginPath();b.forEach((i,k)=>k?g.lineTo(h.pts[i].x,h.pts[i].y):g.moveTo(h.pts[i].x,h.pts[i].y));g.stroke()}
+    if(h.role==="p"){g.fillStyle="#f4e6c8";g.beginPath();g.arc(h.pts[h.tip].x,h.pts[h.tip].y,8,0,7);g.fill()}
+    if(h.cut){g.fillStyle="#ff8a5c";g.beginPath();g.arc((h.pts[4].x+h.pts[8].x)/2,(h.pts[4].y+h.pts[8].y)/2,11,0,7);g.fill()}
+  }
+  if(source==="mouse"&&mouse){g.fillStyle="#f4e6c8";g.beginPath();g.arc(mouse.x,mouse.y,9,0,7);g.fill()}
+}
+const volOf=()=>clamp((Y0-.04-V.y)/(Y0-.04-Y1));
+function say(t){if($("hint").textContent!==t)$("hint").textContent=t}
+let prev=0,step=.016; // step: ortalama kare süresi
+function frame(){
+  requestAnimationFrame(frame);
+  let now=performance.now()/1000;const dt=Math.min(.1,now-prev);prev=now;step+=(dt-step)*.1;
+  if(source&&!document.hidden){
+    try{track(now)}catch(e){fail("El takibi durdu: "+e.message);return}
+    now=performance.now()/1000; // takip zaman aldı, saati tazele
+    const pOn=now-P.seen<.35,vOn=now-V.seen<.35;
+    if(pOn)P.x=P.fx.at(now+step*.5);
+    if(vOn)V.y=V.fy.at(now+step*.5);
+    const cut=vOn&&pinched;
+    if(pOn){
+      const[a,b]=zone(),u=flip()?1-P.x:P.x;
+      const raw=lowM()+clamp((u-a)/(b-a))*(highM()-lowM());
+      cur={midi:tune(raw),vol:vOn?volOf():0,cut};
+    }else cur={midi:null,vol:0,cut};
+    play(cur.midi,lis?0:cur.vol,cut);
+    const tip=stepSong(now,dt);loopStatus();
+    if(cur.midi!=null){
+      const h=hands.find(h=>h.role==="p");
+      trail.push({t:now,m:cur.midi,v:cut?0:cur.vol,y:source==="mouse"?mouse?.y??H/2:h?h.pts[h.tip].y:H/2});
+      const n=Math.round(cur.midi),c=Math.round((cur.midi-n)*100);
+      $("note").textContent=NAMES[mod(n,12)]+" "+(Math.floor(n/12)-1);
+      $("hz").textContent=(440*Math.pow(2,(cur.midi-69)/12)).toFixed(0)+" Hz, "+(c>0?"+":c<0?"−":"")+Math.abs(c)+" sent";
+    }else{$("note").textContent="";$("hz").textContent=""}
+    say(lis||guide.done?tip:source==="mouse"?(mouse?tip:""+(PHONE?"Parmağını sahnede gezdir":"Fareyi sahnede gezdir, tuşla sesi kes")):
+      !pOn&&!vOn?"Ellerini kameraya göster":
+      !pOn?`Öteki elini ${flip()?"soldaki":"sağdaki"} antene yaklaştır`:
+      !vOn?`Ses için öteki elini ${flip()?"sağda":"solda"} halkanın üstüne kaldır`:
+      cur.vol===0?"Ses için elini halkadan yukarı kaldır":
+      cut?"Parmakların birleşik, ses kesik":tip);
+  }
+  draw(now);
+}
+requestAnimationFrame(frame);
+
+/* ---- başlat / durdur ---- */
+document.addEventListener("visibilitychange",()=>{if(document.hidden)play(null,0)});
+const point=e=>{
+  if(source!=="mouse"||e.target.closest("button"))return;
+  const r=stage.getBoundingClientRect();mouse={x:e.clientX-r.left,y:e.clientY-r.top,down:S.cut==="acik"&&e.pointerType==="mouse"&&(e.buttons&1)===1};
+};
+for(const n of ["pointermove","pointerdown","pointerup"])stage.addEventListener(n,point);
+stage.addEventListener("pointerleave",()=>mouse=null);
+stage.addEventListener("pointerup",e=>{if(e.pointerType==="touch")mouse=null});
+
+let lock=null;
+async function awake(){try{lock=await navigator.wakeLock?.request("screen")}catch{}} // çalarken ekran kararmasın
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&source){awake();ac?.resume()}});
+function begin(src){
+  awake();if(PHONE)document.querySelector("[data-tab][aria-pressed=true]")?.click();
+  resetHands();hands=[];trail.length=0;source=src;$("intro").hidden=true;$("stop").disabled=false;$("rec").disabled=!recDest||!window.MediaRecorder;
+  restartSong();applySound();loopUI();
+}
+function halt(){
+  if(recorder?.state==="recording")recorder.stop();
+  lock?.release().catch(()=>{});lock=null;
+  source=null;play(null,0);cur={midi:null,vol:0};
+  restartSong();if(ac){clearLoop();applySound()}$("loopmsg").textContent="";hands=[];mouse=null;lastFrame=-1;
+  stream?.getTracks().forEach(t=>t.stop());stream=null;vid.srcObject=null;vid.classList.remove("on");
+  $("note").textContent=$("hz").textContent="";say("");
+  $("intro").hidden=false;$("stop").disabled=$("rec").disabled=true;
+}
+function fail(m){halt();$("err").textContent=m}
+$("stop").onclick=()=>{$("err").textContent="";halt()};
+$("mouse").onclick=()=>{$("err").textContent="";initAudio();ac.resume();begin("mouse")};
+let model=null;
+async function getModel(){ // tek sefer iner, sonraki açılışlarda tarayıcı önbelleğinden gelir
+  if(model)return;
+  const r=await fetch(MODEL);if(!r.ok)throw new Error("model "+r.status);
+  const total=+r.headers.get("content-length")||7819105,parts=[],rd=r.body.getReader();let n=0;
+  for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;$("go").textContent=`El takibi iniyor: %${Math.min(100,Math.round(n/total*100))}`}
+  model=new Uint8Array(await new Blob(parts).arrayBuffer());
+  $("go").textContent="El takibi hazırlanıyor…";
+}
+// Not: ayrı iş parçacığı (Worker) denendi; Vega 3'te 11 kare/85 ms verdi, ana sayfa 19 kare/50 ms.
+async function loadTracker(){
+  if(landmarker){await landmarker.setOptions({numHands:S.mode==="tek"?1:2});return}
+  await getModel();
+  const{HandLandmarker,FilesetResolver}=await import(LIB+"/vision_bundle.mjs");
+  const fs=await FilesetResolver.forVisionTasks(LIB+"/wasm");
+  const make=d=>HandLandmarker.createFromOptions(fs,{baseOptions:{modelAssetBuffer:model.slice(),delegate:d},runningMode:"VIDEO",numHands:S.mode==="tek"?1:2});
+  try{landmarker=await make("GPU")}catch(e){console.warn("GPU yok, CPU kullanılıyor",e);landmarker=await make("CPU")}
+}
+$("go").onclick=async()=>{
+  const b=$("go");$("err").textContent="";b.disabled=$("mouse").disabled=true;
+  initAudio();ac.resume();
+  try{
+    if(!navigator.mediaDevices?.getUserMedia)throw Object.assign(new Error,{name:"NoCam"});
+    b.textContent="Kamera açılıyor…";
+    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"user",width:{ideal:640},height:{ideal:480},frameRate:{ideal:30}}});
+    stream.getVideoTracks()[0].addEventListener("ended",()=>fail("Kamera bağlantısı kesildi."));
+    vid.srcObject=stream;await vid.play();vid.classList.add("on");
+    b.textContent="El takibi yükleniyor…";
+    await loadTracker();
+    begin("cam");
+  }catch(e){
+    console.error(e);
+    fail({NotAllowedError:"Kamera izni verilmedi. Adres çubuğundaki kamera simgesinden izin verip yeniden dene.",
+      NotFoundError:"Kamera bulunamadı. Bir kamera bağla ya da fareyle dene.",
+      NotReadableError:"Kamera başka bir programda açık. O programı kapatıp yeniden dene.",
+      NoCam:"Bu tarayıcı bu adreste kamera açamıyor. Chrome ya da Edge ile dene."}[e.name]||
+      "El takibi yüklenemedi. İnternet bağlantını kontrol edip yeniden dene.");
+  }
+  b.disabled=$("mouse").disabled=false;b.textContent="Kamerayla çal";
+};
+
+fitSong();loopUI();
+
+/* ---- kayıt ---- */
+let recorder;
+$("rec").onclick=()=>{
+  if(recorder?.state==="recording"){recorder.stop();return}
+  const chunks=[];recorder=new MediaRecorder(recDest.stream);
+  recorder.ondataavailable=e=>chunks.push(e.data);
+  recorder.onstop=()=>{
+    $("rec").textContent="Kaydet";$("rec").classList.remove("on");
+    const type=recorder.mimeType,a=document.createElement("a");
+    a.href=URL.createObjectURL(new Blob(chunks,{type}));
+    a.download="teremin-kaydi."+(type.includes("mp4")?"m4a":type.includes("ogg")?"ogg":"webm");
+    a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+  };
+  recorder.start();$("rec").textContent="Kaydı bitir";$("rec").classList.add("on");
+};
+</script>
+</body>
+</html>
