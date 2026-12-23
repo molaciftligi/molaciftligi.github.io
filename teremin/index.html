@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#2a1710">
 <title>Teremin</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -16,7 +19,7 @@ body{display:grid;grid-template-rows:minmax(0,1fr) auto;height:100dvh;background
  font:400 16px/1.35 "Josefin Sans","Century Gothic",Futura,sans-serif}
 #stage{position:relative;overflow:hidden;background:#120906;touch-action:none}
 video,#cv{position:absolute;inset:0;width:100%;height:100%}
-video{object-fit:cover;transform:scaleX(-1);filter:grayscale(1) sepia(.55) brightness(.5) contrast(1.1);opacity:0;transition:opacity .6s}
+video{object-fit:fill;transform:scaleX(-1);filter:grayscale(1) sepia(.55) brightness(.5) contrast(1.1);opacity:0;transition:opacity .6s}
 video.on{opacity:1}
 #read{position:absolute;top:16px;left:0;right:0;text-align:center;pointer-events:none;text-shadow:0 2px 14px #000}
 #note{font-size:clamp(40px,8vh,76px);font-weight:300;line-height:1;min-height:1em}
@@ -49,6 +52,21 @@ button:disabled{opacity:.55;cursor:default}
 #bar input[type=range]{width:112px;height:38px;margin:0;accent-color:var(--brass)}
 #rec.on{background:#a3341f;border-color:#a3341f}
 #bar .end{display:flex;gap:8px;margin-left:auto}
+/* telefon: sahne bütün ekran, ayarlar üstüne açılan panel */
+.phone body{position:fixed;inset:0;overflow:hidden}
+.phone body:not(.playing) #bar{display:none}
+.phone #bar{position:relative;z-index:2;overflow:visible;max-height:none;border-top-width:1px;padding:4px max(8px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+.phone #tabs{flex-wrap:nowrap;gap:2px;margin:0;justify-content:space-between}
+.phone #tabs button{padding:9px 7px 6px;font-size:14px;min-height:40px;white-space:nowrap}
+.phone #tabs .end{gap:4px}
+.phone .pane{position:absolute;left:0;right:0;bottom:100%;padding:12px max(12px,env(safe-area-inset-right)) 12px max(12px,env(safe-area-inset-left));background:var(--wood);border-top:1px solid var(--brass);max-height:62dvh;overflow:auto}
+.phone #intro{place-items:initial;display:flex}
+.phone #intro[hidden]{display:none}
+.phone #intro>div{margin:auto}
+.phone #read{top:8px}
+.phone #note{font-size:clamp(28px,7vh,52px)}
+.phone #hz{font-size:14px}
+.phone #hint{bottom:8px;font-size:15px}
 @media(max-width:640px){#bar{padding:8px 12px max(10px,env(safe-area-inset-bottom))}.pane{gap:10px 14px}#loopmsg{top:auto;bottom:44px;left:0;right:0;text-align:center}#bar input[type=range]{width:96px}}
 </style>
 </head>
@@ -70,7 +88,7 @@ button:disabled{opacity:.55;cursor:default}
 <section id="bar" aria-label="Ayarlar">
   <div id="tabs">
     <button data-tab="calgi" aria-pressed="true">Çalgı</button><button data-tab="ses" aria-pressed="false">Ses</button><button data-tab="nota" aria-pressed="false">Nota ve şarkı</button><button data-tab="eslik" aria-pressed="false">Eşlik</button>
-    <div class="end"><button id="rec" disabled>Kaydet</button><button id="stop" disabled>Durdur</button></div>
+    <div class="end"><button id="fs" aria-label="Tam ekran" title="Tam ekran" hidden>⛶</button><button id="rec" disabled>Kaydet</button><button id="stop" disabled>Durdur</button></div>
   </div>
   <div class="pane" id="p-calgi">
     <label>Çalma<select id="mode"><option value="iki">İki el</option><option value="tek">Tek el</option></select></label>
@@ -133,7 +151,7 @@ const song=()=>SONGS[S.song]||null;
 /* ---- ayarlar ---- */
 const PHONE=matchMedia("(pointer:coarse)").matches;
 const S={mode:"iki",side:"sag",tone:"klasik",low:"48",oct:"2",scale:"major",root:"0",snap:.35,vib:8,rev:.3,vol:.7,cut:"acik",song:"",drone:"yok",back:.6,llen:"8"};
-if(PHONE){S.mode="tek";$("mouse").textContent="Dokunarak dene";
+if(PHONE){S.mode="tek";document.documentElement.classList.add("phone");document.querySelector("[data-tab=nota]").textContent="Şarkı";$("mouse").textContent="Dokunarak dene";
   $("how").textContent="Elin sağdaki antene yaklaştıkça ses incelir, yukarı kalktıkça ses açılır. Baş ve işaret parmağını birleştirince susar.";
   $("where").textContent="Telefonu bir yere daya, elin kadraja sığacak kadar uzaklaş. Görüntü cihazından çıkmaz. El takip modeli ilk açılışta iner, yaklaşık 20 MB.";} // dar kadrajda tek el rahat
 try{Object.assign(S,JSON.parse(localStorage.getItem("teremin")||"{}"))}catch{}
@@ -360,7 +378,20 @@ const flip=()=>S.side==="sol";
 const zone=()=>single()?[.08,.88]:[.4,.88];
 const Y0=.8,Y1=.24; // halka yüksekliği ve en yüksek ses
 const lowM=()=>+S.low,highM=()=>+S.low+12*S.oct;
-const uToX=u=>(flip()?1-u:u)*W;
+const uToX=u=>VX+(flip()?1-u:u)*VW,yv=f=>VY+f*VH;
+// Kameranın sahnede görünen alanı. Çalma alanı buna oturur ki el her notaya yetişsin.
+// PC'de görüntü sahneyi doldurur; telefonda çok kırpmamak için gerekirse kenarda boşluk kalır.
+let VX=0,VY=0,VW=1,VH=1,VS=1,fit="";
+function view(){
+  const w=vid.videoWidth,h=vid.videoHeight;
+  VX=VY=0;VW=W;VH=H;
+  if(source!=="cam"||!w)return;
+  const fill=Math.max(W/w,H/h),all=Math.min(W/w,H/h);
+  VS=PHONE?Math.min(fill,all*(W>H?1.4:1.1)):fill;
+  VW=Math.min(W,w*VS);VH=Math.min(H,h*VS);VX=(W-VW)/2;VY=(H-VH)/2;
+  const k=[w*VS,h*VS,(W-w*VS)/2,(H-h*VS)/2].map(Math.round).join();
+  if(k!==fit){fit=k;const[a,b,c,d]=k.split(",");Object.assign(vid.style,{width:a+"px",height:b+"px",left:c+"px",top:d+"px",right:"auto",bottom:"auto"})}
+}
 const midiX=m=>{const[a,b]=zone();return uToX(a+(b-a)*(m-lowM())/(highM()-lowM()))};
 function inScale(m){const s=song();return s?s.pcs.has(mod(m,12)):SCALES[S.scale].includes(mod(m-S.root,12))}
 const rootPc=()=>song()?song().root:+S.root;
@@ -370,12 +401,12 @@ function tune(raw){
   return raw+(best-raw)*S.snap;
 }
 function toStage(l){
-  const s=Math.max(W/vid.videoWidth,H/vid.videoHeight),w=vid.videoWidth*s,h=vid.videoHeight*s;
+  const s=VS,w=vid.videoWidth*s,h=vid.videoHeight*s;
   return{x:W-(l.x*w-(w-W)/2),y:l.y*h-(h-H)/2};
 }
 function track(now){
   if(source==="mouse"){
-    if(mouse){feedP(mouse.x/W,now,now);feedV(mouse.y/H,now,now);pinched=!!mouse.down}
+    if(mouse){feedP((mouse.x-VX)/VW,now,now);feedV((mouse.y-VY)/VH,now,now);pinched=!!mouse.down}
     return;
   }
   if(!landmarker||vid.readyState<2||vid.currentTime===lastFrame)return;
@@ -391,8 +422,8 @@ function onHands(lms,t){
   if(source!=="cam"||!vid.videoWidth)return;
   const now=performance.now()/1000,cutOn=S.cut==="acik";
   hands=lms.map(l=>{
-    const pts=l.map(toStage),u=pts[8].x/W;
-    return{pts,u:flip()?1-u:u,y:(pts[0].y+pts[5].y+pts[17].y)/3/H,role:"",tip:8};
+    const pts=l.map(toStage),u=(pts[8].x-VX)/VW;
+    return{pts,u:flip()?1-u:u,y:((pts[0].y+pts[5].y+pts[17].y)/3-VY)/VH,role:"",tip:8};
   }).sort((a,b)=>b.u-a.u);
   let p=null,v=null;
   if(single()){
@@ -401,7 +432,7 @@ function onHands(lms,t){
   }else if(hands.length>1){p=hands[0];v=hands[1]}
   else if(hands[0]){if(hands[0].u>zone()[0]-.05)p=hands[0];else v=hands[0]}
   if(v){v.role="v";feedV(v.y,t,now);pinched=cutOn&&pinch(v.pts);v.cut=pinched}
-  if(p){p.role="p";feedP(p.pts[p.tip].x/W,t,now)}
+  if(p){p.role="p";feedP((p.pts[p.tip].x-VX)/VW,t,now)}
 }
 function feedP(x,t,now){if(now-P.seen>.4)P.fx=new OneEuro();P.fx.f(x,t);P.seen=now}
 function feedV(y,t,now){if(now-V.seen>.4)V.fy=new OneEuro();V.fy.f(y,t);V.seen=now}
@@ -416,7 +447,7 @@ new ResizeObserver(resize).observe(stage);resize();
 const BONES=[[0,1,2,3,4],[0,5,6,7,8],[5,9,10,11,12],[9,13,14,15,16],[13,17,18,19,20],[0,17]];
 function draw(now){
   g.clearRect(0,0,W,H);
-  const top=H*.2,bot=Math.min(H*.86,H-64),near=cur.midi==null||cur.cut?null:Math.round(cur.midi);
+  const top=yv(.2),bot=Math.min(yv(.86),H-(PHONE?48:64)),near=cur.midi==null||cur.cut?null:Math.round(cur.midi);
   // nota çizgileri
   g.textAlign="center";g.font='400 14px "Josefin Sans",sans-serif';
   let lastLabel=-1e9;
@@ -430,7 +461,7 @@ function draw(now){
   // şarkıda sıradaki notalar yukarıdan iner
   const sg=song();
   if(sg&&source&&!guide.done){
-    const y0=H*.56,dy=H*.075,x0=midiX(songMidi(guide.i)),hw=Math.abs(midiX(lowM()+.45)-midiX(lowM()));
+    const y0=yv(.56),dy=VH*.075,x0=midiX(songMidi(guide.i)),hw=Math.abs(midiX(lowM()+.45)-midiX(lowM()));
     g.fillStyle="rgba(255,138,92,.2)";g.fillRect(x0-hw,top,hw*2,bot-top);
     g.strokeStyle="rgba(255,138,92,.45)";g.lineWidth=2;g.beginPath();
     const last=Math.min(sg.notes.length-1,guide.i+4);
@@ -450,15 +481,15 @@ function draw(now){
   const e=cur.midi==null||cur.cut?0:cur.vol;
   if(e>0)for(let i=0;i<4;i++){
     const r=((now*.5+i/4)%1);g.strokeStyle=`rgba(217,169,78,${(1-r)*.5*e})`;g.lineWidth=1.5;
-    g.beginPath();g.ellipse(ax,H*.5,r*W*.12,H*(.3+r*.1),0,0,7);g.stroke();
+    g.beginPath();g.ellipse(ax,yv(.5),r*VW*.12,VH*(.3+r*.1),0,0,7);g.stroke();
   }
-  g.lineCap="round";g.strokeStyle="#7c5520";g.lineWidth=9;g.beginPath();g.moveTo(ax,H*.14);g.lineTo(ax,H);g.stroke();
-  g.strokeStyle="#eec878";g.lineWidth=3;g.beginPath();g.moveTo(ax-1.5,H*.14);g.lineTo(ax-1.5,H);g.stroke();
+  g.lineCap="round";g.strokeStyle="#7c5520";g.lineWidth=9;g.beginPath();g.moveTo(ax,yv(.14));g.lineTo(ax,H);g.stroke();
+  g.strokeStyle="#eec878";g.lineWidth=3;g.beginPath();g.moveTo(ax-1.5,yv(.14));g.lineTo(ax-1.5,H);g.stroke();
   // ses halkası ve göstergesi
-  const lx=uToX(single()?.035:.17),rx=single()?W*.022:Math.min(W*.11,130),ly=H*Y0;
+  const lx=uToX(single()?.035:.17),rx=single()?VW*.022:Math.min(VW*.11,130),ly=yv(Y0);
   g.strokeStyle="#7c5520";g.lineWidth=9;g.beginPath();g.ellipse(lx,ly,rx,rx*.28,0,0,7);g.stroke();
   g.strokeStyle="#eec878";g.lineWidth=3;g.beginPath();g.ellipse(lx,ly-1.5,rx,rx*.28,0,0,7);g.stroke();
-  const mt=H*Y1,mb=ly-rx*.28-12;
+  const mt=yv(Y1),mb=ly-rx*.28-12;
   g.lineWidth=4;g.strokeStyle="rgba(217,169,78,.25)";g.beginPath();g.moveTo(lx,mb);g.lineTo(lx,mt);g.stroke();
   const lev=now-V.seen<.25?volOf():0;
   if(lev>0){g.strokeStyle=cur.cut?"#8a6f55":"#f4e6c8";g.lineWidth=6;g.beginPath();g.moveTo(lx,mb);g.lineTo(lx,mb+(mt-mb)*lev);g.stroke()}
@@ -485,6 +516,7 @@ let prev=0,step=.016; // step: ortalama kare süresi
 function frame(){
   requestAnimationFrame(frame);
   let now=performance.now()/1000;const dt=Math.min(.1,now-prev);prev=now;step+=(dt-step)*.1;
+  view();
   if(source&&!document.hidden){
     try{track(now)}catch(e){fail("El takibi durdu: "+e.message);return}
     now=performance.now()/1000; // takip zaman aldı, saati tazele
@@ -530,13 +562,20 @@ stage.addEventListener("pointerup",e=>{if(e.pointerType==="touch")mouse=null});
 let lock=null;
 async function awake(){try{lock=await navigator.wakeLock?.request("screen")}catch{}} // çalarken ekran kararmasın
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&source){awake();ac?.resume()}});
+const FS=document.documentElement;
+async function full(){try{await FS.requestFullscreen({navigationUI:"hide"})}catch{}} // iPhone desteklemez, orada sayfa olduğu gibi kalır
+if(PHONE&&document.fullscreenEnabled){
+  $("fs").hidden=false;$("fs").onclick=()=>document.fullscreenElement?document.exitFullscreen():full();
+}
 function begin(src){
+  document.body.classList.add("playing");if(PHONE&&!document.fullscreenElement)full();
   awake();if(PHONE)document.querySelector("[data-tab][aria-pressed=true]")?.click();
   resetHands();hands=[];trail.length=0;source=src;$("intro").hidden=true;$("stop").disabled=false;$("rec").disabled=!recDest||!window.MediaRecorder;
   restartSong();applySound();loopUI();
 }
 function halt(){
   if(recorder?.state==="recording")recorder.stop();
+  document.body.classList.remove("playing");
   lock?.release().catch(()=>{});lock=null;
   source=null;play(null,0);cur={midi:null,vol:0};
   restartSong();if(ac){clearLoop();applySound()}$("loopmsg").textContent="";hands=[];mouse=null;lastFrame=-1;
