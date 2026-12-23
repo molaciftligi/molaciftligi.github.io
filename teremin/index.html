@@ -91,6 +91,7 @@ button:disabled{opacity:.55;cursor:default}
     <div class="end"><button id="fs" aria-label="Tam ekran" title="Tam ekran" hidden>⛶</button><button id="rec" disabled>Kaydet</button><button id="stop" disabled>Durdur</button></div>
   </div>
   <div class="pane" id="p-calgi">
+    <label>Mod<select id="real"><option value="kapali">Kolay</option><option value="acik">Gerçekçi</option></select></label>
     <label>Çalma<select id="mode"><option value="iki">İki el</option><option value="tek">Tek el</option></select></label>
     <label>Anten<select id="side"><option value="sag">Sağda</option><option value="sol">Solda</option></select></label>
     <label>En kalın nota<select id="low"><option value="36">Do 2</option><option value="48">Do 3</option><option value="60">Do 4</option></select></label>
@@ -150,7 +151,7 @@ const song=()=>SONGS[S.song]||null;
 
 /* ---- ayarlar ---- */
 const PHONE=matchMedia("(pointer:coarse)").matches;
-const S={mode:"iki",side:"sag",tone:"klasik",low:"48",oct:"2",scale:"major",root:"0",snap:.35,vib:8,rev:.3,vol:.7,cut:"acik",song:"",drone:"yok",back:.6,llen:"8"};
+const S={mode:"iki",side:"sag",tone:"klasik",low:"48",oct:"2",scale:"major",root:"0",snap:.35,vib:8,rev:.3,vol:.7,cut:"acik",song:"",drone:"yok",back:.6,llen:"8",real:"kapali",prev:null};
 if(PHONE){S.mode="tek";document.documentElement.classList.add("phone");document.querySelector("[data-tab=nota]").textContent="Şarkı";$("mouse").textContent="Dokunarak dene";
   $("how").textContent="Elin sağdaki antene yaklaştıkça ses incelir, yukarı kalktıkça ses açılır. Baş ve işaret parmağını birleştirince susar.";
   $("where").textContent="Telefonu bir yere daya, elin kadraja sığacak kadar uzaklaş. Görüntü cihazından çıkmaz. El takip modeli ilk açılışta iner, yaklaşık 20 MB.";} // dar kadrajda tek el rahat
@@ -163,6 +164,7 @@ for(const k in S){
     S[k]=el.type==="range"?+el.value:el.value;
     try{localStorage.setItem("teremin",JSON.stringify(S))}catch{}
     if(k==="mode"||k==="side"||k==="cut")resetHands();
+    if(k==="real")setReal(S.real==="acik");
     if(k==="mode")setHands(); // tek el aramak daha hızlı
     if(k==="song"||k==="oct")fitSong(k==="song");
     if(k==="song")restartSong();
@@ -170,6 +172,21 @@ for(const k in S){
   });
 }
 
+/* ---- gerçekçi mod: yardımlar kapanır, eski ayarlar saklanır ---- */
+const REAL={mode:"iki",tone:"klasik",snap:0,vib:0,cut:"kapali"};
+const real=()=>S.real==="acik";
+const lockReal=()=>{for(const k in REAL)$(k).disabled=real()};
+function setReal(on){
+  const v=on?REAL:S.prev;
+  if(on&&!S.prev)S.prev=Object.fromEntries(Object.keys(REAL).map(k=>[k,S[k]]));
+  for(const k in v||{}){$(k).value=v[k];$(k).dispatchEvent(new Event("input"))}
+  if(!on)S.prev=null;
+  try{localStorage.setItem("teremin",JSON.stringify(S))}catch{}
+  lockReal();resetHands();
+}
+// Gerçek antende alan doğrusal değildir: antene yaklaştıkça notalar sıklaşır.
+const bend=u=>real()?.72*u+.28*u*u*u:u;
+function unbend(p){if(!real())return p;let u=p;for(let i=0;i<5;i++)u-=(.72*u+.28*u*u*u-p)/(.72+.84*u*u);return u}
 function fitSong(){
   const s=song();
   if(s&&+S.oct<s.oct){S.oct=String(s.oct);$("oct").value=S.oct}
@@ -181,7 +198,7 @@ for(const b of document.querySelectorAll("[data-tab]"))b.onclick=()=>{
 };
 
 /* ---- ses ---- */
-let ac,osc,amp,vibG,lp,formants,wet,master,recDest,out,backG,drones,tap;
+let ac,osc,amp,vibG,lp,formants,wet,master,recDest,drive,shape,level,drift,out,backG,drones,tap;
 const partials={
   klasik:[1,.42,.2,.11,.05,.03],
   sinus:[1],
@@ -202,7 +219,13 @@ function initAudio(){
   rv.buffer=buf;
   wet=ac.createGain();master=ac.createGain();
   const comp=ac.createDynamicsCompressor();comp.threshold.value=-12;
-  osc.connect(lp);let n=lp;for(const f of formants){n.connect(f);n=f}
+  // gerçekçi modda tını nota ve ses şiddetiyle değişir: kalında ve gürde zengin, incede sade
+  drive=ac.createGain();shape=ac.createWaveShaper();shape.oversample="4x";level=ac.createGain();
+  const dc=ac.createBiquadFilter();dc.type="highpass";dc.frequency.value=25;
+  osc.connect(drive).connect(shape).connect(level).connect(dc).connect(lp);
+  drift=ac.createGain();drift.gain.value=0;drift.connect(osc.detune); // devrenin hafif perde gezinmesi
+  for(const[hz,c]of[[.13,3],[.37,1.6]]){const o=ac.createOscillator(),a=ac.createGain();o.frequency.value=hz;a.gain.value=c;o.connect(a).connect(drift);o.start()}
+  let n=lp;for(const f of formants){n.connect(f);n=f}
   n.connect(amp);amp.connect(master);amp.connect(rv);rv.connect(wet).connect(master);
   master.connect(comp);comp.connect(ac.destination);out=comp;
   backG=ac.createGain();backG.connect(comp);
@@ -215,12 +238,18 @@ function initAudio(){
 }
 function applySound(){
   if(!ac)return;
-  const p=partials[S.tone]||partials.klasik,re=new Float32Array(p.length+1),im=new Float32Array(p.length+1);
+  const p=real()?[1,.09,.03]:partials[S.tone]||partials.klasik,re=new Float32Array(p.length+1),im=new Float32Array(p.length+1);
   p.forEach((v,i)=>im[i+1]=v);
   osc.setPeriodicWave(ac.createPeriodicWave(re,im));
   const t=ac.currentTime,v=S.tone==="vokal";
   formants.forEach((f,i)=>f.gain.setTargetAtTime(v?[13,11,9][i]:0,t,.03));
   vibG.gain.setTargetAtTime(S.vib,t,.05);
+  drift.gain.setTargetAtTime(real()?1:0,t,.05);
+  if(real()!==!!shape.curve){
+    const k=1025,c=new Float32Array(k);for(let i=0;i<k;i++){const x=(i/(k-1)*2-1)*3.2;c[i]=Math.tanh(x+1.1)-Math.tanh(1.1)}
+    shape.curve=real()?c:null;
+    if(!real())for(const g of[drive,level]){g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(1,t,.01)}
+  }
   wet.gain.setTargetAtTime(S.rev*1.6,t,.05);
   master.gain.setTargetAtTime(S.vol*(v?.35:.6),t,.05);
   backG.gain.setTargetAtTime(S.back*1.3,t,.05);
@@ -241,9 +270,14 @@ function play(midi,vol,cut){
     const f=440*Math.pow(2,(midi-69)/12);
     if(sounding&&!was&&amp.gain.value<.03){osc.frequency.cancelScheduledValues(t);osc.frequency.setValueAtTime(f,t)}
     else if(!cut)osc.frequency.setTargetAtTime(f,t,clamp(step*.45,.012,.03)); // kesikken perde kaymasın
-    lp.frequency.setTargetAtTime(Math.min(12000,900+f*5),t,.03);
+    if(real()){
+      const d=clamp(3.1-(midi-48)/10,.5,3.1)*(.45+.55*vol); // zorlama: kalın ve gür nota daha zengin
+      drive.gain.setTargetAtTime(d/3.2,t,.03);
+      level.gain.setTargetAtTime(.55/(1-Math.exp(-Math.pow(d/1.75,1.45))),t,.03); // zorlama gürlüğü değiştirmesin
+      lp.frequency.setTargetAtTime(Math.min(9000,1300+f*(3+3*vol)),t,.03);
+    }else lp.frequency.setTargetAtTime(Math.min(12000,900+f*5),t,.03);
   }
-  amp.gain.setTargetAtTime(sounding?vol*vol:0,t,sounding?(S.cut==="acik"&&t-openedAt<.12?.01:.025):cut?.014:.06);
+  amp.gain.setTargetAtTime(sounding?vol*vol:0,t,sounding?real()?.014:(S.cut==="acik"&&t-openedAt<.12?.01:.025):cut?.014:real()?.03:.06);
 }
 
 /* ---- döngü: çalınan sesi örnek hassasiyetinde yakalar ---- */
@@ -392,7 +426,7 @@ function view(){
   const k=[w*VS,h*VS,(W-w*VS)/2,(H-h*VS)/2].map(Math.round).join();
   if(k!==fit){fit=k;const[a,b,c,d]=k.split(",");Object.assign(vid.style,{width:a+"px",height:b+"px",left:c+"px",top:d+"px",right:"auto",bottom:"auto"})}
 }
-const midiX=m=>{const[a,b]=zone();return uToX(a+(b-a)*(m-lowM())/(highM()-lowM()))};
+const midiX=m=>{const[a,b]=zone();return uToX(a+(b-a)*unbend((m-lowM())/(highM()-lowM())))};
 function inScale(m){const s=song();return s?s.pcs.has(mod(m,12)):SCALES[S.scale].includes(mod(m-S.root,12))}
 const rootPc=()=>song()?song().root:+S.root;
 function tune(raw){
@@ -439,7 +473,14 @@ function onHands(lms,t){
   }else if(hands.length>1){p=hands[0];v=hands[1]}
   else if(hands[0]){if(hands[0].u>zone()[0]-.05)p=hands[0];else v=hands[0]}
   if(v){v.role="v";feedV(v.y,t,now);pinched=cutOn&&pinch(v.pts);v.cut=pinched}
-  if(p){p.role="p";feedP((p.pts[p.tip].x-VX)/VW,t,now)}
+  if(p){
+    p.role="p";p.pt=p.pts[p.tip];
+    if(real()){ // anten tek parmağı değil bütün eli duyar: en yakın uç ile avucun karışımı
+      const e=p.pts.reduce((a,b)=>(flip()?b.x<a.x:b.x>a.x)?b:a),c={x:(p.pts[0].x+p.pts[5].x+p.pts[17].x)/3,y:(p.pts[0].y+p.pts[5].y+p.pts[17].y)/3};
+      p.pt={x:e.x*.6+c.x*.4,y:e.y*.6+c.y*.4};
+    }
+    feedP((p.pt.x-VX)/VW,t,now);
+  }
 }
 function feedP(x,t,now){if(now-P.seen>.4)P.fx=new OneEuro();P.fx.f(x,t);P.seen=now}
 function feedV(y,t,now){if(now-V.seen>.4)V.fy=new OneEuro();V.fy.f(y,t);V.seen=now}
@@ -459,7 +500,7 @@ function draw(now){
   g.textAlign="center";g.font='400 14px "Josefin Sans",sans-serif';
   let lastLabel=-1e9;
   for(let m=lowM();m<=highM();m++){
-    if(!inScale(m))continue;
+    if(!inScale(m)||real()&&!song())continue; // gerçeğinde nota çizgisi yok, yalnızca şarkı kılavuzunda görünür
     const x=midiX(m),on=m===near&&cur.vol>0,root=mod(m,12)===rootPc();
     g.strokeStyle=on?"#f4e6c8":root?"rgba(217,169,78,.75)":"rgba(217,169,78,.3)";g.lineWidth=on?3:root?1.6:1;
     g.beginPath();g.moveTo(x,top);g.lineTo(x,bot);g.stroke();
@@ -512,7 +553,7 @@ function draw(now){
   if(source==="cam")for(const h of hands){
     g.strokeStyle=h.role==="p"?"#eec878":h.role==="v"?"#8fc7b5":"rgba(244,230,200,.3)";g.lineWidth=3;g.lineJoin="round";
     for(const b of BONES){g.beginPath();b.forEach((i,k)=>k?g.lineTo(h.pts[i].x,h.pts[i].y):g.moveTo(h.pts[i].x,h.pts[i].y));g.stroke()}
-    if(h.role==="p"){g.fillStyle="#f4e6c8";g.beginPath();g.arc(h.pts[h.tip].x,h.pts[h.tip].y,8,0,7);g.fill()}
+    if(h.role==="p"){g.fillStyle="#f4e6c8";g.beginPath();g.arc(h.pt.x,h.pt.y,8,0,7);g.fill()}
     if(h.cut){g.fillStyle="#ff8a5c";g.beginPath();g.arc((h.pts[4].x+h.pts[8].x)/2,(h.pts[4].y+h.pts[8].y)/2,11,0,7);g.fill()}
   }
   if(source==="mouse"&&mouse){g.fillStyle="#f4e6c8";g.beginPath();g.arc(mouse.x,mouse.y,9,0,7);g.fill()}
@@ -533,14 +574,14 @@ function frame(){
     const cut=vOn&&pinched;
     if(pOn){
       const[a,b]=zone(),u=flip()?1-P.x:P.x;
-      const raw=lowM()+clamp((u-a)/(b-a))*(highM()-lowM());
+      const raw=lowM()+bend(clamp((u-a)/(b-a)))*(highM()-lowM());
       cur={midi:tune(raw),vol:vOn?volOf():0,cut};
     }else cur={midi:null,vol:0,cut};
     play(cur.midi,lis?0:cur.vol,cut);
     const tip=stepSong(now,dt);loopStatus();
     if(cur.midi!=null){
       const h=hands.find(h=>h.role==="p");
-      trail.push({t:now,m:cur.midi,v:cut?0:cur.vol,y:source==="mouse"?mouse?.y??H/2:h?h.pts[h.tip].y:H/2});
+      trail.push({t:now,m:cur.midi,v:cut?0:cur.vol,y:source==="mouse"?mouse?.y??H/2:h?h.pt.y:H/2});
       const n=Math.round(cur.midi),c=Math.round((cur.midi-n)*100);
       $("note").textContent=NAMES[mod(n,12)]+" "+(Math.floor(n/12)-1);
       $("hz").textContent=(440*Math.pow(2,(cur.midi-69)/12)).toFixed(0)+" Hz, "+(c>0?"+":c<0?"−":"")+Math.abs(c)+" sent";
@@ -701,7 +742,7 @@ $("go").onclick=async()=>{
   b.disabled=$("mouse").disabled=false;b.textContent="Kamerayla çal";
 };
 
-fitSong();loopUI();
+fitSong();loopUI();lockReal();
 
 /* ---- kayıt ---- */
 let recorder;
