@@ -163,7 +163,7 @@ for(const k in S){
     S[k]=el.type==="range"?+el.value:el.value;
     try{localStorage.setItem("teremin",JSON.stringify(S))}catch{}
     if(k==="mode"||k==="side"||k==="cut")resetHands();
-    if(k==="mode")landmarker?.setOptions({numHands:S.mode==="tek"?1:2}); // tek el aramak daha hızlı
+    if(k==="mode")setHands(); // tek el aramak daha hızlı
     if(k==="song"||k==="oct")fitSong(k==="song");
     if(k==="song")restartSong();
     applySound();
@@ -197,7 +197,7 @@ function initAudio(){
   formants=[[650,1.8],[1100,3],[2700,4]].map(([f,q])=>{const b=ac.createBiquadFilter();b.type="peaking";b.frequency.value=f;b.Q.value=q;b.gain.value=0;return b});
   amp=ac.createGain();amp.gain.value=0;
   const lfo=ac.createOscillator();lfo.frequency.value=5.6;vibG=ac.createGain();lfo.connect(vibG).connect(osc.detune);lfo.start();
-  const rv=ac.createConvolver(),len=ac.sampleRate*2.6|0,buf=ac.createBuffer(2,len,ac.sampleRate);
+  const rv=ac.createConvolver(),len=ac.sampleRate*(PHONE?1.4:2.6)|0,buf=ac.createBuffer(2,len,ac.sampleRate);
   for(let c=0;c<2;c++){const d=buf.getChannelData(c);let y=0;for(let i=0;i<len;i++){const t=i/len;y+=((Math.random()*2-1)-y)*(.6-.45*t);d[i]=y*Math.pow(1-t,3)}}
   rv.buffer=buf;
   wet=ac.createGain();master=ac.createGain();
@@ -404,13 +404,20 @@ function toStage(l){
   const s=VS,w=vid.videoWidth*s,h=vid.videoHeight*s;
   return{x:W-(l.x*w-(w-W)/2),y:l.y*h-(h-H)/2};
 }
+function sendFrame(now){
+  if(busy||vid.readyState<2)return;
+  busy=true;busyAt=now;const w=worker,k=320/Math.max(vid.videoWidth,vid.videoHeight);
+  createImageBitmap(vid,{resizeWidth:Math.round(vid.videoWidth*k),resizeHeight:Math.round(vid.videoHeight*k)})
+    .then(b=>w.postMessage({b,t:now},[b])).catch(()=>busy=false);
+}
 function track(now){
   if(source==="mouse"){
     if(mouse){feedP((mouse.x-VX)/VW,now,now);feedV((mouse.y-VY)/VH,now,now);pinched=!!mouse.down}
     return;
   }
-  if(!landmarker||vid.readyState<2||vid.currentTime===lastFrame)return;
+  if(vid.readyState<2||vid.currentTime===lastFrame||!(worker?!busy:landmarker))return;
   lastFrame=vid.currentTime;
+  if(worker){sendFrame(now);return}
   onHands(landmarker.detectForVideo(vid,now*1000).landmarks,now);
 }
 // Baş ve işaret parmağı ucu arası, avuç boyuna göre. Açılma eşiği daha yüksek ki sınırda titremesin.
@@ -440,7 +447,7 @@ function feedV(y,t,now){if(now-V.seen>.4)V.fy=new OneEuro();V.fy.f(y,t);V.seen=n
 /* ---- çizim ---- */
 const trail=[];let cur={midi:null,vol:0};
 function resize(){
-  const d=Math.min(2,devicePixelRatio||1);W=stage.clientWidth||1;H=stage.clientHeight||1;
+  const d=Math.min(PHONE?1.5:2,devicePixelRatio||1);W=stage.clientWidth||1;H=stage.clientHeight||1;
   cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);
 }
 new ResizeObserver(resize).observe(stage);resize();
@@ -539,6 +546,7 @@ function frame(){
       $("hz").textContent=(440*Math.pow(2,(cur.midi-69)/12)).toFixed(0)+" Hz, "+(c>0?"+":c<0?"−":"")+Math.abs(c)+" sent";
     }else{$("note").textContent="";$("hz").textContent=""}
     say(lis||guide.done?tip:source==="mouse"?(mouse?tip:""+(PHONE?"Parmağını sahnede gezdir":"Fareyi sahnede gezdir, tuşla sesi kes")):
+      busy&&now-busyAt>.7?"El takibi hazırlanıyor…":
       !pOn&&!vOn?"Ellerini kameraya göster":
       !pOn?`Öteki elini ${flip()?"soldaki":"sağdaki"} antene yaklaştır`:
       !vOn?`Ses için öteki elini ${flip()?"sağda":"solda"} halkanın üstüne kaldır`:
@@ -548,6 +556,13 @@ function frame(){
   draw(now);
 }
 requestAnimationFrame(frame);
+
+// adresin sonuna ?olc eklenirse hız gösterilir
+if(/[?&]olc/.test(location.search)){
+  const el=document.createElement("div");el.style.cssText="position:absolute;top:4px;left:6px;font:12px monospace;pointer-events:none";stage.append(el);
+  let fr=0,ha=0;(function c(){fr++;requestAnimationFrame(c)})();const o=onHands;onHands=(l,t)=>{ha++;o(l,t)};
+  setInterval(()=>{el.textContent=`ekran ${fr}/s, takip ${ha}/s, ${worker?"ayrı "+Math.round(median(times)*1000)+" ms":"ana"}`;fr=ha=0},1000);
+}
 
 /* ---- başlat / durdur ---- */
 document.addEventListener("visibilitychange",()=>{if(document.hidden)play(null,0)});
@@ -568,7 +583,7 @@ if(PHONE&&document.fullscreenEnabled){
   $("fs").hidden=false;$("fs").onclick=()=>document.fullscreenElement?document.exitFullscreen():full();
 }
 function begin(src){
-  document.body.classList.add("playing");if(PHONE&&!document.fullscreenElement)full();
+  document.body.classList.add("playing");
   awake();if(PHONE)document.querySelector("[data-tab][aria-pressed=true]")?.click();
   resetHands();hands=[];trail.length=0;source=src;$("intro").hidden=true;$("stop").disabled=false;$("rec").disabled=!recDest||!window.MediaRecorder;
   restartSong();applySound();loopUI();
@@ -596,11 +611,70 @@ async function getModel(){ // tek sefer iner, sonraki açılışlarda tarayıcı
   $("go").textContent="El takibi hazırlanıyor…";
 }
 // Not: ayrı iş parçacığı (Worker) denendi; Vega 3'te 11 kare/85 ms verdi, ana sayfa 19 kare/50 ms.
+// Telefonda takip ayrı iş parçacığında: ekran ve ses, el tanımayı beklemez.
+let worker=null,busy=false,busyAt=0,times=[];
+function startWorker(){
+  const code=`let hl;
+  onmessage=async e=>{const m=e.data;try{
+    if(m.model){
+      const{HandLandmarker,FilesetResolver}=await import("${LIB}/vision_bundle.mjs");
+      const fs=await FilesetResolver.forVisionTasks("${LIB}/wasm",true);
+      const make=d=>HandLandmarker.createFromOptions(fs,{baseOptions:{modelAssetBuffer:m.model.slice(),delegate:d},runningMode:"VIDEO",numHands:m.n});
+      try{hl=await make("GPU")}catch{hl=await make("CPU")}
+      const c=new OffscreenCanvas(240,320);c.getContext("2d").fillRect(0,0,240,320);hl.detectForVideo(c,0); // ilk kare yavaştır, yüklemede bitsin
+      postMessage({ready:1});
+    }else if(m.b){const l=hl.detectForVideo(m.b,m.t*1000).landmarks;m.b.close();postMessage({l,t:m.t})}
+    else if(m.n)await hl.setOptions({numHands:m.n});
+  }catch(x){postMessage({fail:String(x)})}}`;
+  return new Promise((ok,no)=>{
+    const w=new Worker("data:text/javascript,"+encodeURIComponent(code),{type:"module"});
+    const bad=m=>{clearTimeout(timer);w.terminate();if(worker===w)leaveWorker(m);no(new Error(m))};
+    const timer=setTimeout(()=>bad("zaman aşımı"),60000);
+    w.onerror=e=>bad(e.message);
+    w.onmessage=({data:m})=>{
+      if(m.fail)bad(m.fail);
+      else if(m.ready){clearTimeout(timer);worker=w;busy=false;times=[];ok()}
+      else{
+        busy=false;times.push(performance.now()/1000-m.t);if(times.length>40)times.shift();
+        if(source!=="cam")return;
+        onHands(m.l,m.t);
+        if(times.length>=12&&median(times)>.12&&worker===w){if(S.mode==="tek")remember();bad("yavaş")}
+      }
+    };
+    built=S.mode==="tek"?1:2;w.postMessage({model,n:built});
+  });
+}
+const median=a=>[...a].sort((x,y)=>x-y)[a.length>>1]||0;
+let noWorker=false;
+try{noWorker=localStorage.getItem("teremin-takip")==="ana"}catch{}
+const remember=()=>{try{localStorage.setItem("teremin-takip","ana")}catch{}};
+// Bazı ekran kartlarında ayrı iş parçacığı çok yavaş; yüklerken gerçek kamera kareleriyle denenir.
+async function trial(){
+  const end=performance.now()+1800;
+  while(performance.now()<end&&worker&&times.length<14){sendFrame(performance.now()/1000);await new Promise(r=>setTimeout(r,16))}
+  const ok=worker&&times.length>=6&&median(times.slice(2))<.09;
+  times=[];
+  if(!ok){worker?.terminate();worker=null;busy=false;noWorker=true;remember()}
+  return ok;
+}
+function leaveWorker(why){ // ana sayfadaki takibe geç
+  console.warn("Ayrı iş parçacığı bırakıldı:",why);
+  worker=null;busy=false;noWorker=true;
+  if(source==="cam")loadTracker().catch(e=>fail("El takibi durdu: "+e.message));
+}
+let built=0; // modelin kurulduğu el sayısı; değiştirmek modeli baştan kurar, birkaç saniye sürer
+function setHands(){const n=S.mode==="tek"?1:2;if(n===built)return;built=n;worker?.postMessage({n});return landmarker?.setOptions({numHands:n})}
 async function loadTracker(){
-  if(landmarker){await landmarker.setOptions({numHands:S.mode==="tek"?1:2});return}
+  if(worker){setHands();return}
+  if(PHONE&&!noWorker&&!landmarker&&window.OffscreenCanvas&&window.createImageBitmap){
+    await getModel();
+    try{await startWorker();if(await trial())return}catch(e){noWorker=true;console.warn(e)}
+  }
+  if(landmarker){await setHands();return}
   await getModel();
   const{HandLandmarker,FilesetResolver}=await import(LIB+"/vision_bundle.mjs");
   const fs=await FilesetResolver.forVisionTasks(LIB+"/wasm");
+  built=S.mode==="tek"?1:2;
   const make=d=>HandLandmarker.createFromOptions(fs,{baseOptions:{modelAssetBuffer:model.slice(),delegate:d},runningMode:"VIDEO",numHands:S.mode==="tek"?1:2});
   try{landmarker=await make("GPU")}catch(e){console.warn("GPU yok, CPU kullanılıyor",e);landmarker=await make("CPU")}
 }
