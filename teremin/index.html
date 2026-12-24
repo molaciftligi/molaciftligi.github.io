@@ -10,13 +10,13 @@
 <meta name="theme-color" content="#0b0f15">
 <title>Teremin</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wdth,wght@100..125,200..600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&display=swap">
 <style>
-:root{--bg:#06080c;--panel:#0b0f15;--edge:#1f2936;--ice:#eaf0f7;--mute:#8b99ab;--hot:#eaf0f7;--red:#ff4b33;color-scheme:dark}
+:root{--bg:#06080c;--panel:#0b0f15;--edge:#1f2936;--ice:#eaf0f7;--mute:#8b99ab;--hot:#eaf0f7;--red:#ff4b33;--k:"Arial Black","Archivo Black",Arial,sans-serif;color-scheme:dark}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{display:grid;grid-template-rows:minmax(0,1fr) auto;height:100dvh;background:var(--bg);color:var(--ice);
- font:400 15px/1.4 Saira,"Bahnschrift","Segoe UI",sans-serif}
+ font:400 15px/1.4 Arial,"Helvetica Neue",sans-serif}
 #stage{position:relative;overflow:hidden;background:var(--bg);touch-action:none}
 video,#cv{position:absolute;inset:0;width:100%;height:100%}
 video{object-fit:fill;transform:scaleX(-1);opacity:0;visibility:hidden}
@@ -24,60 +24,59 @@ video.on{opacity:.34;visibility:visible}
 .camoff video.on{visibility:hidden}
 #read{position:absolute;top:18px;left:24px;pointer-events:none}
 .flip #read{left:auto;right:24px;text-align:right}
-#note{font-size:clamp(40px,9vh,84px);font-weight:200;font-stretch:125%;line-height:1;min-height:1em;color:var(--hot)}
+#note{font:400 clamp(44px,11vh,104px)/1 var(--k);letter-spacing:-.05em;min-height:1em;color:var(--hot)}
 #hz{color:var(--mute);font-variant-numeric:tabular-nums;min-height:1.4em;margin-top:6px}
 #hint{position:absolute;bottom:12px;left:16px;right:16px;text-align:center;pointer-events:none}
 #intro{position:absolute;inset:0;display:grid;align-items:center;padding:24px clamp(22px,7vw,110px);overflow:auto;touch-action:auto;
  background:linear-gradient(90deg,rgba(6,8,12,.94) 30%,rgba(6,8,12,.25))}
 #intro[hidden]{display:none}
 #intro>div{max-width:540px}
-h1{font-size:clamp(50px,10vw,136px);font-weight:200;font-stretch:125%;letter-spacing:-.03em;margin:0 0 18px -.05em;line-height:.95}
+h1{font:400 clamp(60px,min(14vw,27vh),200px)/.86 var(--k);letter-spacing:-.07em;margin:0 0 26px -.05em;white-space:nowrap}
 #intro p{margin:0 0 12px;font-size:18px;max-width:46ch}
 #intro .small{font-size:15px;color:var(--mute)}
 #err{color:#ff9a88}
 #err:empty{display:none}
-button,select{font:inherit;color:var(--ice);background:#121923;border:1px solid var(--edge);border-radius:2px;padding:7px 13px;min-height:38px;cursor:pointer}
+button,select{font:400 13px/1.3 var(--k);letter-spacing:-.01em;color:var(--ice);background:#121923;border:1px solid var(--edge);border-radius:0;padding:7px 13px;min-height:38px;cursor:pointer}
 select{appearance:none;padding-right:32px;background:#121923 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6' fill='%238b99ab'/%3E%3C/svg%3E") no-repeat right 12px center}
 button:hover,select:hover{border-color:#5b6d84}
 button:disabled,select:disabled{opacity:.42;cursor:default;border-color:var(--edge)}
 :focus-visible{outline:2px solid var(--ice);outline-offset:2px}
-.main{background:var(--ice);color:#06080c;border:0;font-weight:600;font-size:18px;padding:13px 30px 13px 22px;clip-path:polygon(0 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%)}
-.main:hover{background:#fff}
+.main{background:var(--red);color:#06080c;border:0;font-size:20px;letter-spacing:-.03em;padding:15px 26px}
+.main:hover{background:#ff6a55}
 #mouse{padding:0 20px}
 .row{display:flex;gap:12px;flex-wrap:wrap;margin:26px 0 18px}
 #bar{padding:0 max(20px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));background:var(--panel);border-top:1px solid var(--edge);max-height:46dvh;overflow:auto}
 #tabs{display:flex;flex-wrap:wrap;gap:4px 22px;margin-bottom:12px}
-#tabs [data-tab]{background:none;border:0;border-top:2px solid transparent;margin-top:-1px;padding:12px 0 8px;color:var(--mute)}
+#tabs [data-tab]{font-size:15px;letter-spacing:-.03em;background:none;border:0;border-top:5px solid transparent;margin-top:-1px;padding:12px 0 8px;color:var(--mute)}
 #tabs [data-tab]:hover{color:var(--ice)}
 #tabs [aria-pressed=true]{color:var(--ice);border-color:var(--hot)}
 .pane{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;min-height:62px}
 .pane[hidden]{display:none}
 .fld{display:grid;gap:5px;font-size:13px;color:var(--mute)}
-.fld select,.fld button{font-size:15px}
-.seg{display:flex;flex-wrap:wrap;gap:1px;background:var(--edge);border:1px solid var(--edge);border-radius:2px;width:fit-content}
+.seg{display:flex;flex-wrap:wrap;gap:1px;background:var(--edge);border:1px solid var(--edge);width:fit-content}
 .seg+select{display:none}
 .seg button{flex:1 0 auto;border:0;border-radius:0;min-height:36px;padding:5px 12px;color:var(--mute);background:#0f151d}
 .seg button:hover:not(:disabled){color:var(--ice)}
-.seg button[aria-pressed=true]{background:var(--ice);color:#06080c;font-weight:500;opacity:1}
+.seg button[aria-pressed=true]{background:var(--ice);color:#06080c;opacity:1}
 .seg button[aria-pressed=true]:disabled{background:#6f7d8f}
 input[type=range]{appearance:none;width:124px;height:38px;margin:0;background:none;cursor:pointer;--p:50%}
-input[type=range]::-webkit-slider-runnable-track{height:3px;background:linear-gradient(90deg,var(--ice) var(--p),#2a3646 var(--p))}
-input[type=range]::-moz-range-track{height:3px;background:linear-gradient(90deg,var(--ice) var(--p),#2a3646 var(--p))}
-input[type=range]::-webkit-slider-thumb{appearance:none;width:7px;height:21px;margin-top:-9px;background:var(--ice);border:0;border-radius:1px}
-input[type=range]::-moz-range-thumb{width:7px;height:21px;background:var(--ice);border:0;border-radius:1px}
+input[type=range]::-webkit-slider-runnable-track{height:5px;background:linear-gradient(90deg,var(--ice) var(--p),#2a3646 var(--p))}
+input[type=range]::-moz-range-track{height:5px;background:linear-gradient(90deg,var(--ice) var(--p),#2a3646 var(--p))}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:10px;height:23px;margin-top:-9px;background:var(--ice);border:0}
+input[type=range]::-moz-range-thumb{width:10px;height:23px;background:var(--ice);border:0;border-radius:0}
 input[type=range]:disabled{opacity:.35;cursor:default}
 #credit{flex-basis:100%;margin:0;font-size:13px;color:var(--mute)}#credit a{color:var(--ice)}
-#loopmsg{position:absolute;top:20px;right:24px;font-size:20px;pointer-events:none}
+#loopmsg{position:absolute;top:20px;right:24px;font:400 18px/1.3 var(--k);pointer-events:none}
 .flip #loopmsg{right:auto;left:24px}
 #rec.on{background:var(--red);border-color:var(--red);color:#06080c}
 #bar .end{display:flex;gap:8px;margin:8px 0 0 auto}
-@media(max-height:480px){#intro p{font-size:15px;margin-bottom:8px}h1{font-size:44px;margin-bottom:10px}.row{margin:12px 0}#note{font-size:36px}}
+@media(max-height:480px){#intro p{font-size:15px;margin-bottom:8px}h1{font-size:56px;margin-bottom:12px}.row{margin:12px 0}#note{font-size:36px}}
 /* telefon: sahne bütün ekran, ayarlar üstüne açılan panel */
 .phone body{position:fixed;inset:0;overflow:hidden}
 .phone body:not(.playing) #bar{display:none}
 .phone #bar{position:relative;z-index:2;overflow:visible;max-height:none;padding:0 max(8px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
 .phone #tabs{flex-wrap:nowrap;gap:2px;margin:0;justify-content:space-between}
-.phone #tabs button{padding:9px 7px;font-size:14px;min-height:42px;white-space:nowrap}
+.phone #tabs button{padding:9px 6px;font-size:12px;min-height:42px;white-space:nowrap}
 .phone #tabs .end{gap:4px;margin-top:4px}
 .phone .pane{position:absolute;left:0;right:0;bottom:100%;padding:14px max(12px,env(safe-area-inset-right)) 14px max(12px,env(safe-area-inset-left));background:var(--panel);border-top:1px solid var(--edge);max-height:62dvh;overflow:auto}
 .phone #intro{display:flex;background:rgba(6,8,12,.84)}
@@ -121,7 +120,7 @@ input[type=range]:disabled{opacity:.35;cursor:default}
     <label>Parmakla kesme<select id="cut"><option value="acik">Açık</option><option value="kapali">Kapalı</option></select></label>
   </div>
   <div class="pane" id="p-ses" hidden>
-    <label>Ses rengi<select id="tone"><option value="klasik">Klasik teremin</option><option value="sinus">Saf sinüs</option><option value="cello">Çello</option><option value="vokal">İnsan sesi</option></select></label>
+    <label>Ses rengi<select id="tone"><option value="klasik">Klasik teremin</option><option value="modern">Modern teremin</option><option value="sinus">Saf sinüs</option><option value="cello">Çello</option><option value="vokal">İnsan sesi</option></select></label>
     <label>Titreşim<input type="range" id="vib" min="0" max="60" step="1"></label>
     <label>Yankı<input type="range" id="rev" min="0" max="1" step=".01"></label>
     <label>Ses düzeyi<input type="range" id="vol" min="0" max="1" step=".01"></label>
@@ -180,11 +179,14 @@ const song=()=>SONGS[S.song]||null;
 /* ---- ayarlar ---- */
 const FS=document.documentElement;
 const PHONE=matchMedia("(pointer:coarse)").matches;
-const S={mode:"iki",side:"sag",tone:"klasik",low:"48",oct:"2",scale:"major",root:"0",snap:.35,vib:8,rev:.3,vol:.7,cut:"acik",song:"",drone:"yok",back:.6,llen:"8",real:"kapali",cam:"acik",prev:null};
+const S={mode:"iki",side:"sag",tone:"klasik",low:"48",oct:"2",scale:"major",root:"0",snap:.35,vib:8,rev:.3,vol:.7,cut:"acik",song:"",drone:"yok",back:.6,llen:"8",real:"kapali",cam:"acik",prev:null,v:7};
 if(PHONE){S.mode="tek";document.documentElement.classList.add("phone");document.querySelector("[data-tab=nota]").textContent="Şarkı";$("mouse").textContent="Dokunarak dene";
   $("how").textContent="Elin sağdaki antene yaklaştıkça ses incelir, yukarı kalktıkça ses açılır. Baş ve işaret parmağını birleştirince susar.";
   $("where").textContent="Telefonu bir yere daya, elin kadraja sığacak kadar uzaklaş. Görüntü cihazından çıkmaz. El takip modeli ilk açılışta iner, yaklaşık 20 MB.";} // dar kadrajda tek el rahat
-try{Object.assign(S,JSON.parse(localStorage.getItem("teremin")||"{}"))}catch{}
+try{
+  const o=JSON.parse(localStorage.getItem("teremin")||"{}"),old=!o.v;Object.assign(S,o);
+  if(old){S.v=7;if(S.real==="acik")S.vib=22} // titreşim eskiden gerçekçi modda kapalıydı
+}catch{}
 NAMES.forEach((n,i)=>$("root").add(new Option(n,i)));
 for(const k in S){
   const el=$(k); if(!el)continue;
@@ -218,10 +220,12 @@ function syncUI(){
 }
 
 /* ---- gerçekçi mod: yardımlar kapanır, eski ayarlar saklanır ---- */
-const REAL={mode:"iki",snap:0,vib:0,cut:"kapali"};
+const REAL={snap:0,vib:22,cut:"kapali"};
 const real=()=>S.real==="acik";
-const lockReal=()=>{for(const k in REAL)$(k).disabled=real();syncUI()};
-const warm=()=>real()&&S.tone==="klasik"; // lamba benzeri tını yalnız klasik seste
+const lockReal=()=>{$("snap").disabled=$("cut").disabled=real();syncUI()};
+// Teremin seslerinde lamba bozulması: b eğrinin çarpıklığı, d zorlama, eq gövde ve hoparlör rengi [Hz,Q,dB]
+const TUBE={klasik:{rms:.36,b:1.4,d:1,eq:[[430,1,4],[1150,1.3,5],[2500,1.4,2]],top:5200},modern:{rms:.44,b:.5,d:.7,eq:[[300,.8,2],[900,1,1],[2500,1,0]],top:4200}};
+const warm=()=>TUBE[S.tone];
 function setReal(on){
   const v=on?REAL:S.prev;
   if(on&&!S.prev)S.prev=Object.fromEntries(Object.keys(REAL).map(k=>[k,S[k]]));
@@ -244,9 +248,10 @@ for(const b of document.querySelectorAll("[data-tab]"))b.onclick=()=>{
 };
 
 /* ---- ses ---- */
-let ac,osc,amp,vibG,lp,formants,wet,master,recDest,drive,shape,level,drift,out,backG,drones,tap;
+let ac,osc,amp,vibG,lp,formants,wet,master,recDest,drive,shape,level,drift,trem,out,backG,drones,tap;
 const partials={
-  klasik:[1,.42,.2,.11,.05,.03],
+  klasik:[1,.4,.18,.08],
+  modern:[1],
   sinus:[1],
   cello:[1,.75,.55,.5,.32,.3,.2,.16,.13,.1,.08,.06,.05,.04],
   vokal:Array.from({length:22},(_,i)=>1/Math.pow(i+1,1.15))
@@ -272,7 +277,9 @@ function initAudio(){
   drift=ac.createGain();drift.gain.value=0;drift.connect(osc.detune); // devrenin hafif perde gezinmesi
   for(const[hz,c]of[[.13,3],[.37,1.6]]){const o=ac.createOscillator(),a=ac.createGain();o.frequency.value=hz;a.gain.value=c;o.connect(a).connect(drift);o.start()}
   let n=lp;for(const f of formants){n.connect(f);n=f}
-  n.connect(amp);amp.connect(master);amp.connect(rv);rv.connect(wet).connect(master);
+  const tv=ac.createGain();trem=ac.createGain();trem.gain.value=0;lfo.connect(trem).connect(tv.gain);
+  const wob=ac.createOscillator(),wg=ac.createGain();wob.frequency.value=.31;wg.gain.value=.35;wob.connect(wg).connect(lfo.frequency);wob.start(); // titreşim makine gibi eşit olmasın
+  n.connect(amp);amp.connect(tv);tv.connect(master);tv.connect(rv);rv.connect(wet).connect(master);
   master.connect(comp);comp.connect(ac.destination);out=comp;
   backG=ac.createGain();backG.connect(comp);
   const dl=ac.createBiquadFilter();dl.type="lowpass";dl.frequency.value=750;dl.connect(backG);
@@ -284,17 +291,23 @@ function initAudio(){
 }
 function applySound(){
   if(!ac)return;
-  const p=warm()?[1,.09,.03]:partials[S.tone]||partials.klasik,re=new Float32Array(p.length+1),im=new Float32Array(p.length+1);
+  const p=partials[S.tone]||partials.klasik,tb=warm(),re=new Float32Array(p.length+1),im=new Float32Array(p.length+1);
   p.forEach((v,i)=>im[i+1]=v);
   osc.setPeriodicWave(ac.createPeriodicWave(re,im));
   const t=ac.currentTime,v=S.tone==="vokal";
-  formants.forEach((f,i)=>f.gain.setTargetAtTime(v?[13,11,9][i]:0,t,.03));
-  vibG.gain.setTargetAtTime(S.vib,t,.05);
-  drift.gain.setTargetAtTime(real()?1:0,t,.05);
-  if(warm()!==!!shape.curve){
-    const k=1025,c=new Float32Array(k);for(let i=0;i<k;i++){const x=(i/(k-1)*2-1)*3.2;c[i]=Math.tanh(x+1.1)-Math.tanh(1.1)}
-    shape.curve=warm()?c:null;
-    if(!warm())for(const g of[drive,level]){g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(1,t,.01)}
+  const eq=tb?tb.eq:[[650,1.8,13],[1100,3,11],[2700,4,9]];
+  formants.forEach((f,i)=>{f.frequency.setTargetAtTime(eq[i][0],t,.03);f.Q.setTargetAtTime(eq[i][1],t,.03);f.gain.setTargetAtTime(tb||v?eq[i][2]:0,t,.03)});
+  drift.gain.setTargetAtTime(tb&&!+S.snap?1:0,t,.05);
+  if(shapeTone!==S.tone){
+    shapeTone=S.tone;
+    if(tb){
+      const k=2049,c=new Float32Array(k),f=x=>Math.tanh(x+tb.b)-Math.tanh(tb.b);for(let i=0;i<k;i++)c[i]=f((i/(k-1)*2-1)*4);
+      shape.curve=c;
+      const pk=Math.max(...Array.from({length:128},(_,i)=>p.reduce((a,v,j)=>a+v*Math.sin((j+1)*i*Math.PI/64),0)));
+      tb.lev=Array.from({length:33},(_,n)=>{ // her zorlamada aynı gürlük
+        const d=Math.max(.05,n/8),y=Array.from({length:128},(_,i)=>f(d*p.reduce((a,v,j)=>a+v*Math.sin((j+1)*i*Math.PI/64),0)/pk)),m=y.reduce((a,b)=>a+b)/128;
+        return tb.rms/Math.sqrt(y.reduce((a,b)=>a+(b-m)**2,0)/128)});
+    }else{shape.curve=null;for(const g of[drive,level]){g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(1,t,.01)}}
   }
   wet.gain.setTargetAtTime(S.rev*1.6,t,.05);
   master.gain.setTargetAtTime(S.vol*(v?.35:.6),t,.05);
@@ -306,7 +319,17 @@ function applySound(){
     d.a.gain.setTargetAtTime(on?d.lev:0,t,.35);
   }
 }
-let sounding=false,openedAt=-9;
+let sounding=false,openedAt=-9,shapeTone=null,vk=0,vm=0,speed=0;
+// Çalgıcı titreşimi: nota tutuldukça açılır, kayarken kapanır; ses şiddeti de hafifçe dalgalanır.
+function vibrate(midi,on,dt){
+  if(!ac)return;
+  if(!on)vk=speed=0;else{
+    speed+=(Math.abs(midi-vm)/Math.max(dt,.004)-speed)*(1-Math.exp(-dt/.08));
+    const goal=speed<3?1:.1;vk+=(goal-vk)*(1-Math.exp(-dt/(goal>vk?.3:.08)));
+  }
+  vm=midi;const t=ac.currentTime;
+  vibG.gain.setTargetAtTime(S.vib*vk,t,.03);trem.gain.setTargetAtTime(S.vib/60*.16*vk,t,.03);
+}
 function play(midi,vol,cut){
   if(!ac)return;
   const t=ac.currentTime,was=sounding;
@@ -316,14 +339,15 @@ function play(midi,vol,cut){
     const f=440*Math.pow(2,(midi-69)/12);
     if(sounding&&!was&&amp.gain.value<.03){osc.frequency.cancelScheduledValues(t);osc.frequency.setValueAtTime(f,t)}
     else if(!cut)osc.frequency.setTargetAtTime(f,t,clamp(step*.45,.012,.03)); // kesikken perde kaymasın
-    if(warm()){
-      const d=clamp(3.1-(midi-48)/10,.5,3.1)*(.45+.55*vol); // zorlama: kalın ve gür nota daha zengin
-      drive.gain.setTargetAtTime(d/3.2,t,.03);
-      level.gain.setTargetAtTime(.55/(1-Math.exp(-Math.pow(d/1.75,1.45))),t,.03); // zorlama gürlüğü değiştirmesin
-      lp.frequency.setTargetAtTime(Math.min(9000,1300+f*(3+3*vol)),t,.03);
+    const tb=warm();
+    if(tb&&tb.lev){
+      const d=clamp((3.2-(midi-48)/11)*(.5+.5*vol)*tb.d,.35,4),n=d*8,i=Math.min(31,n|0); // kalın ve gür nota daha zengin
+      drive.gain.setTargetAtTime(d/4,t,.03);
+      level.gain.setTargetAtTime(tb.lev[i]+(tb.lev[i+1]-tb.lev[i])*(n-i),t,.03);
+      lp.frequency.setTargetAtTime(Math.min(tb.top,900+f*(3+2.5*vol)),t,.03);
     }else lp.frequency.setTargetAtTime(Math.min(12000,900+f*5),t,.03);
   }
-  amp.gain.setTargetAtTime(sounding?vol*vol:0,t,sounding?real()?.014:(S.cut==="acik"&&t-openedAt<.12?.01:.025):cut?.014:real()?.03:.06);
+  amp.gain.setTargetAtTime(sounding?vol*vol:0,t,sounding?real()?.04:(S.cut==="acik"&&t-openedAt<.12?.01:.025):cut?.014:real()?.03:.06);
 }
 
 /* ---- döngü: çalınan sesi örnek hassasiyetinde yakalar ---- */
@@ -450,7 +474,14 @@ class OneEuro{ // yavaşken titremeyi süzer, hızlıyken gecikmez; at() kareler
 const vid=$("vid"),stage=$("stage"),cv=$("cv"),g=cv.getContext("2d");
 let W=1,H=1,source=null,landmarker=null,stream=null,lastFrame=-1,hands=[],mouse=null,pinched=false;
 let P,V; // perde eli, ses eli
-function resetHands(){pinched=false;P={x:0,seen:-9,fx:new OneEuro()};V={y:0,seen:-9,fy:new OneEuro()}}
+const freshP=()=>({fx:new OneEuro(.35,30),off:null,h:null});
+// Duran elin titremesi perdeye geçmez: küçük oynamalar yavaşça, gerçek hareket hemen izlenir.
+function steady(x,dt){
+  if(P.h==null||source!=="cam")return P.h=x;
+  const e=x-P.h,a=Math.abs(e),db=.003;
+  return P.h+=Math.sign(e)*(Math.max(0,a-db)+Math.min(a,db)*(1-Math.exp(-dt*1.2)));
+}
+function resetHands(){pinched=false;P={x:0,seen:-9,...freshP()};V={y:0,seen:-9,fy:new OneEuro(.5,30)}}
 resetHands();
 const single=()=>S.mode==="tek"||source==="mouse";
 const flip=()=>S.side==="sol";
@@ -514,7 +545,7 @@ function pinch(pts){
 }
 function onHands(lms,t){
   if(source!=="cam"||!vid.videoWidth)return;
-  const now=performance.now()/1000,cutOn=S.cut==="acik";
+  const now=performance.now()/1000,cutOn=S.cut==="acik"&&!real();
   hands=lms.map(l=>{
     const pts=l.map(toStage),u=(pts[8].x-VX)/VW;
     return{pts,u:flip()?1-u:u,y:((pts[0].y+pts[5].y+pts[17].y)/3-VY)/VH,role:"",tip:8};
@@ -528,11 +559,17 @@ function onHands(lms,t){
   if(v){v.role="v";feedV(v.y,t,now);pinched=cutOn&&pinch(v.pts);v.cut=pinched}
   if(p){
     p.role="p";p.pt=p.pts[p.tip];
-    feedP((p.pt.x-VX)/VW,t,now);
+    feedP((p.pt.x-VX)/VW,t,now,([0,5,9,13,17].reduce((a,i)=>a+p.pts[i].x,0)/5-VX)/VW);
   }
 }
-function feedP(x,t,now){if(now-P.seen>.4)P.fx=new OneEuro();P.fx.f(x,t);P.seen=now}
-function feedV(y,t,now){if(now-V.seen>.4)V.fy=new OneEuro();V.fy.f(y,t);V.seen=now}
+// Avuç beş noktanın ortalaması olduğu için sakindir; parmak ucu ona göre ayrıca süzülür.
+function feedP(x,t,now,palm=x){
+  if(now-P.seen>.4)Object.assign(P,freshP());
+  const d=x-palm;
+  P.off=P.off==null?d:P.off+(d-P.off)*(1-Math.exp(-clamp(t-P.t,0,.5)*(3+25*clamp((Math.abs(d-P.off)-.006)/.02))));
+  P.t=t;P.fx.f(palm+P.off,t);P.seen=now;
+}
+function feedV(y,t,now){if(now-V.seen>.4)V.fy=new OneEuro(.5,30);V.fy.f(y,t);V.seen=now}
 
 /* ---- çizim ---- */
 const trail=[];let cur={midi:null,vol:0};
@@ -542,7 +579,7 @@ const HEAT=Array.from({length:49},(_,i)=>{
   return st[k].map((c,j)=>Math.round(c+(st[k+1][j]-c)*f)).join();
 });
 const heat=m=>HEAT[Math.round(48*clamp((m-lowM())/(highM()-lowM())))];
-const FONT='Saira,"Bahnschrift","Segoe UI",sans-serif';
+const FONT='"Arial Black","Archivo Black",Arial,sans-serif';
 function resize(){
   const d=Math.min(PHONE?1.5:1.25,devicePixelRatio||1);W=stage.clientWidth||1;H=stage.clientHeight||1;
   cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);
@@ -555,7 +592,7 @@ function draw(now){
   const top=yv(.2),bot=Math.min(yv(.86),H-(PHONE?48:64)),near=cur.midi==null||cur.cut?null:nearest(notesIn(lowM(),highM()),cur.midi);
   const e=cur.midi==null||cur.cut?0:cur.vol,hot=cur.midi==null?"234,240,247":heat(cur.midi);
   // nota telleri: çalan tel titreşir
-  g.textAlign="center";g.font="500 13px "+FONT;
+  g.textAlign="center";g.font="12px "+FONT;
   let lastLabel=-1e9;
   for(const m of notesIn(lowM(),highM())){
     if(real()&&!song())continue; // gerçeğinde nota çizgisi yok, yalnızca şarkı kılavuzunda görünür
@@ -579,7 +616,7 @@ function draw(now){
       g.fillStyle=first?"#141c27":"#0d131b";g.fillRect(x-bw/2,y-h,bw,h);
       if(first){const k=clamp(guide.hold/need(i));g.fillStyle=`rgb(${c})`;g.fillRect(x-bw/2,y-h*k,bw,h*k)}
       g.strokeStyle=`rgba(${c},${first?1:.75-(i-guide.i)*.1})`;g.lineWidth=first?2:1;g.strokeRect(x-bw/2,y-h,bw,h);
-      g.font=`${first?600:500} ${first?17:12}px ${FONT}`;g.fillStyle=first&&guide.hold/need(i)>.5?"#06080c":first?"#fff":"#b6c2d1";g.fillText(noteName(songMidi(i)),x,y-h/2+(first?6:4));
+      g.font=`${first?17:11}px ${FONT}`;g.fillStyle=first&&guide.hold/need(i)>.5?"#06080c":first?"#fff":"#b6c2d1";g.fillText(noteName(songMidi(i)),x,y-h/2+(first?6:4));
       y-=h+5;
     }
   }
@@ -593,12 +630,12 @@ function draw(now){
     const q=g.createLinearGradient(ax-46,0,ax+46,0);q.addColorStop(0,`rgba(${hot},0)`);q.addColorStop(.5,`rgba(${hot},${.5*e})`);q.addColorStop(1,`rgba(${hot},0)`);
     g.fillStyle=q;g.fillRect(ax-46,at,92,H-at);
   }
-  g.fillStyle=e>0?`rgb(${hot})`:"#eaf0f7";g.fillRect(ax-1.5,at,3,H-at);g.fillRect(ax-5,at-3,10,3);
+  g.fillStyle=e>0?`rgb(${hot})`:"#eaf0f7";g.fillRect(ax-3,at,6,H-at);
   // ses halkası ve kademeli göstergesi
   const lx=uToX(single()?.035:.17),rx=single()?VW*.022:Math.min(VW*.1,110),ly=yv(Y0);
-  g.strokeStyle="#eaf0f7";g.lineWidth=2;g.beginPath();g.ellipse(lx,ly,rx,rx*.26,0,0,7);g.stroke();
+  g.strokeStyle="#eaf0f7";g.lineWidth=5;g.beginPath();g.ellipse(lx,ly,rx,rx*.26,0,0,7);g.stroke();
   const mt=yv(Y1),mb=ly-rx*.26-12,lev=now-V.seen<.25?volOf():0,n=20,tw=Math.min(rx,14);
-  for(let i=0;i<n;i++){const y=mb+(mt-mb)*i/(n-1),on=lev>0&&i/(n-1)<=lev;g.fillStyle=!on?"rgba(150,176,208,.25)":cur.cut?"#5b6d84":"#eaf0f7";g.fillRect(lx-(on?tw:tw*.5),y-1,on?tw*2:tw,2)}
+  for(let i=0;i<n;i++){const y=mb+(mt-mb)*i/(n-1),on=lev>0&&i/(n-1)<=lev;g.fillStyle=!on?"rgba(150,176,208,.25)":cur.cut?"#5b6d84":"#eaf0f7";g.fillRect(lx-(on?tw:tw*.5),y-2,on?tw*2:tw,4)}
   // sesin izi: çalınan ezgi yukarı akar
   while(trail.length&&now-trail[0].t>2.4)trail.shift();
   for(let i=1;i<trail.length;i++){
@@ -610,9 +647,9 @@ function draw(now){
   // eller
   let tip=null;
   if(source==="cam")for(const h of hands){
-    g.strokeStyle=h.role==="p"?"rgba(234,240,247,.8)":h.role==="v"?"rgba(150,176,208,.75)":"rgba(150,176,208,.25)";g.lineWidth=1.5;g.lineJoin="round";g.beginPath();
-    for(const b of BONES)b.forEach((i,k)=>k?g.lineTo(h.pts[i].x,h.pts[i].y):g.moveTo(h.pts[i].x,h.pts[i].y));
-    g.stroke();g.fillStyle="#eaf0f7";for(const p of h.pts)g.fillRect(p.x-2,p.y-2,4,4);
+    g.strokeStyle=h.role==="p"?"rgba(234,240,247,.8)":h.role==="v"?"rgba(150,176,208,.75)":"rgba(150,176,208,.25)";g.lineWidth=focus()?4:2;g.lineJoin="round";g.beginPath();
+    for(const b of focus()&&h.role==="p"?[BONES[1].slice(1)]:BONES)b.forEach((i,k)=>k?g.lineTo(h.pts[i].x,h.pts[i].y):g.moveTo(h.pts[i].x,h.pts[i].y));
+    g.stroke();g.fillStyle="#eaf0f7";h.pts.forEach((p,i)=>{if(!focus()||i>4&&i<9)g.fillRect(p.x-3,p.y-3,6,6)});
     if(h.role==="p")tip=h.pt;
     if(h.cut){g.strokeStyle="#ff4b33";g.lineWidth=3;g.beginPath();g.arc((h.pts[4].x+h.pts[8].x)/2,(h.pts[4].y+h.pts[8].y)/2,14,0,7);g.stroke()}
   }
@@ -623,7 +660,9 @@ function draw(now){
     g.strokeStyle=`rgb(${hot})`;g.lineWidth=2;g.beginPath();g.arc(tip.x,tip.y,14,0,7);g.stroke();
   }
 }
-const volOf=()=>clamp((Y0-.04-V.y)/(Y0-.04-Y1));
+// Gerçekçi modda tek elle yükseklik önemsizdir: el halkanın üstündeyse ses sabit, inince susar.
+const focus=()=>real()&&S.mode==="tek"&&source==="cam";
+const volOf=()=>{const v=(Y0-.04-V.y)/(Y0-.04-Y1);return focus()?clamp(v*7)*.85:clamp(v)};
 function say(t){if($("hint").textContent!==t)$("hint").textContent=t}
 let drawn=0,shown="",prev=0,step=.016; // step: ortalama kare süresi
 function frame(){
@@ -636,7 +675,7 @@ function frame(){
     try{track(now)}catch(e){fail("El takibi durdu: "+e.message);return}
     now=performance.now()/1000; // takip zaman aldı, saati tazele
     const pOn=now-P.seen<.35,vOn=now-V.seen<.35;
-    if(pOn)P.x=P.fx.at(now+step*.5);
+    if(pOn)P.x=steady(P.fx.at(now+step*.5),dt);
     if(vOn)V.y=V.fy.at(now+step*.5);
     const cut=vOn&&pinched;
     if(pOn){
@@ -644,7 +683,7 @@ function frame(){
       const raw=lowM()+bend(clamp((u-a)/(b-a)))*(highM()-lowM());
       cur={midi:tune(raw),vol:vOn?volOf():0,cut};
     }else cur={midi:null,vol:0,cut};
-    play(cur.midi,lis?0:cur.vol,cut);
+    play(cur.midi,lis?0:cur.vol,cut);vibrate(cur.midi,cur.midi!=null&&cur.vol>0&&!cut,dt);
     const tip=stepSong(now,dt);loopStatus();
     if(!paint)return;
     if(cur.midi!=null){
@@ -656,10 +695,10 @@ function frame(){
     }else if(shown){shown=$("note").textContent=$("hz").textContent="";FS.style.removeProperty("--hot")}
     say(lis||guide.done?tip:source==="mouse"?(mouse?tip:""+(PHONE?"Parmağını sahnede gezdir":"Fareyi sahnede gezdir, tuşla sesi kes")):
       busy&&now-busyAt>.7?"El takibi hazırlanıyor…":
-      !pOn&&!vOn?"Ellerini kameraya göster":
+      !pOn&&!vOn?single()?"İşaret parmağını kameraya göster":"Ellerini kameraya göster":
       !pOn?`Öteki elini ${flip()?"soldaki":"sağdaki"} antene yaklaştır`:
       !vOn?`Ses için öteki elini ${flip()?"sağda":"solda"} halkanın üstüne kaldır`:
-      cur.vol===0?"Ses için elini halkadan yukarı kaldır":
+      cur.vol===0?focus()?"Ses için elini biraz yukarı kaldır":"Ses için elini halkadan yukarı kaldır":
       cut?"Parmakların birleşik, ses kesik":tip);
   }
   if(paint)draw(now);
@@ -746,7 +785,7 @@ function startWorker(){
         busy=false;times.push(performance.now()/1000-m.t);if(times.length>40)times.shift();
         if(source!=="cam")return;
         onHands(m.l,m.t);
-        if(times.length>=12&&median(times)>SLOW*1.4&&worker===w){if(S.mode==="tek")remember();bad("yavaş")}
+        if(PHONE&&times.length>=12&&median(times)>SLOW*1.4&&worker===w){if(S.mode==="tek")remember();bad("yavaş")}
       }
     };
     built=S.mode==="tek"?1:2;w.postMessage({model,n:built});
@@ -754,7 +793,7 @@ function startWorker(){
 }
 const median=a=>[...a].sort((x,y)=>x-y)[a.length>>1]||0;
 let noWorker=false;
-try{noWorker=localStorage.getItem("teremin-takip")==="ana"}catch{}
+try{noWorker=PHONE&&localStorage.getItem("teremin-takip")==="ana"}catch{}
 const remember=()=>{try{localStorage.setItem("teremin-takip","ana")}catch{}};
 // Bazı ekran kartlarında ayrı iş parçacığı çok yavaş; yüklerken gerçek kamera kareleriyle denenir.
 async function trial(){
@@ -776,7 +815,7 @@ async function loadTracker(){
   if(worker){setHands();return}
   if(!noWorker&&!landmarker&&window.OffscreenCanvas&&window.createImageBitmap){
     await getModel();
-    try{await startWorker();if(await trial())return}catch(e){noWorker=true;console.warn(e)}
+    try{await startWorker();if(!PHONE||await trial())return}catch(e){noWorker=true;console.warn(e)}
   }
   if(landmarker){await setHands();return}
   await getModel();
