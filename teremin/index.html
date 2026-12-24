@@ -50,7 +50,7 @@ button:disabled,select:disabled{opacity:.42;cursor:default;border-color:var(--ed
 #tabs [data-tab]{background:none;border:0;border-top:5px solid transparent;margin-top:-1px;padding:12px 0 8px;color:var(--mute)}
 #tabs [data-tab]:hover{color:var(--ice)}
 #tabs [aria-pressed=true]{color:var(--ice);border-color:var(--hot)}
-.pane{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;min-height:62px}
+.pane{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:end;min-height:62px}
 .pane[hidden]{display:none}
 .fld{display:grid;gap:5px;font-size:13px;color:var(--mute)}
 .fld select,.fld button{font-size:15px}
@@ -119,6 +119,7 @@ input[type=range]:disabled{opacity:.35;cursor:default}
     <label>En kalın nota<select id="low"><option value="36">Do 2</option><option value="48">Do 3</option><option value="60">Do 4</option></select></label>
     <label>Aralık<select id="oct"><option value="1">1 oktav</option><option value="2">2 oktav</option><option value="3">3 oktav</option><option value="4">4 oktav</option></select></label>
     <label>Parmakla kesme<select id="cut"><option value="acik">Açık</option><option value="kapali">Kapalı</option></select></label>
+    <div class="fld">Ayarlar<button id="reset" title="Bütün ayarları ilk haline döndür">Sıfırla</button></div>
   </div>
   <div class="pane" id="p-ses" hidden>
     <label>Ses rengi<select id="tone"><option value="klasik">Klasik teremin</option><option value="modern">Modern teremin</option><option value="sinus">Saf sinüs</option><option value="cello">Çello</option><option value="vokal">İnsan sesi</option></select></label>
@@ -184,6 +185,7 @@ const S={mode:"iki",side:"sag",tone:"klasik",low:"48",oct:"2",scale:"major",root
 if(PHONE){S.mode="tek";document.documentElement.classList.add("phone");document.querySelector("[data-tab=nota]").textContent="Şarkı";$("mouse").textContent="Dokunarak dene";
   $("how").textContent="Elin sağdaki antene yaklaştıkça ses incelir, yukarı kalktıkça ses açılır. Baş ve işaret parmağını birleştirince susar.";
   $("where").textContent="Telefonu bir yere daya, elin kadraja sığacak kadar uzaklaş. Görüntü cihazından çıkmaz. El takip modeli ilk açılışta iner, yaklaşık 20 MB.";} // dar kadrajda tek el rahat
+const DEF={...S}; // ilk ayarlar, sıfırlama için
 try{
   const o=JSON.parse(localStorage.getItem("teremin")||"{}"),old=!o.v;Object.assign(S,o);
   if(old){S.v=7;if(S.real==="acik")S.vib=22} // titreşim eskiden gerçekçi modda kapalıydı
@@ -235,6 +237,12 @@ function setReal(on){
   try{localStorage.setItem("teremin",JSON.stringify(S))}catch{}
   lockReal();resetHands();
 }
+$("reset").onclick=()=>{
+  const put=k=>{$(k).value=DEF[k];$(k).dispatchEvent(new Event("input"))};
+  put("real"); // önce mod: gerçekçi moddan çıkış kendi eski ayarlarını geri koyar
+  for(const k in DEF)if($(k)&&k!=="real"&&String(S[k])!==String(DEF[k]))put(k);
+  $("reset").textContent="Sıfırlandı";setTimeout(()=>$("reset").textContent="Sıfırla",1500);
+};
 // Gerçek antende alan doğrusal değildir: antene yaklaştıkça notalar sıklaşır.
 const bend=u=>real()?.72*u+.28*u*u*u:u;
 function unbend(p){if(!real())return p;let u=p;for(let i=0;i<5;i++)u-=(.72*u+.28*u*u*u-p)/(.72+.84*u*u);return u}
