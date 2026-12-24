@@ -10,13 +10,13 @@
 <meta name="theme-color" content="#0b0f15">
 <title>Teremin</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wdth,wght@100..125,200..600&display=swap">
 <style>
-:root{--bg:#06080c;--panel:#0b0f15;--edge:#1f2936;--ice:#eaf0f7;--mute:#8b99ab;--hot:#eaf0f7;--red:#ff4b33;--k:"Arial Black","Archivo Black",Arial,sans-serif;color-scheme:dark}
+:root{--bg:#06080c;--panel:#0b0f15;--edge:#1f2936;--ice:#eaf0f7;--mute:#8b99ab;--hot:#eaf0f7;--red:#ff4b33;color-scheme:dark}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{display:grid;grid-template-rows:minmax(0,1fr) auto;height:100dvh;background:var(--bg);color:var(--ice);
- font:400 15px/1.4 Arial,"Helvetica Neue",sans-serif}
+ font:400 15px/1.4 Saira,"Bahnschrift","Segoe UI",sans-serif}
 #stage{position:relative;overflow:hidden;background:var(--bg);touch-action:none}
 video,#cv{position:absolute;inset:0;width:100%;height:100%}
 video{object-fit:fill;transform:scaleX(-1);opacity:0;visibility:hidden}
@@ -24,40 +24,41 @@ video.on{opacity:.34;visibility:visible}
 .camoff video.on{visibility:hidden}
 #read{position:absolute;top:18px;left:24px;pointer-events:none}
 .flip #read{left:auto;right:24px;text-align:right}
-#note{font:400 clamp(44px,11vh,104px)/1 var(--k);letter-spacing:-.05em;min-height:1em;color:var(--hot)}
+#note{font-size:clamp(40px,9vh,84px);font-weight:200;font-stretch:125%;line-height:1;min-height:1em;color:var(--hot)}
 #hz{color:var(--mute);font-variant-numeric:tabular-nums;min-height:1.4em;margin-top:6px}
 #hint{position:absolute;bottom:12px;left:16px;right:16px;text-align:center;pointer-events:none}
 #intro{position:absolute;inset:0;display:grid;align-items:center;padding:24px clamp(22px,7vw,110px);overflow:auto;touch-action:auto;
  background:linear-gradient(90deg,rgba(6,8,12,.94) 30%,rgba(6,8,12,.25))}
 #intro[hidden]{display:none}
 #intro>div{max-width:540px}
-h1{font:400 clamp(60px,min(14vw,27vh),200px)/.86 var(--k);letter-spacing:-.07em;margin:0 0 26px -.05em;white-space:nowrap}
+h1{font-size:clamp(50px,10vw,136px);font-weight:200;font-stretch:125%;letter-spacing:-.03em;margin:0 0 18px -.05em;line-height:.95}
 #intro p{margin:0 0 12px;font-size:18px;max-width:46ch}
 #intro .small{font-size:15px;color:var(--mute)}
 #err{color:#ff9a88}
 #err:empty{display:none}
-button,select{font:400 13px/1.3 var(--k);letter-spacing:-.01em;color:var(--ice);background:#121923;border:1px solid var(--edge);border-radius:0;padding:7px 13px;min-height:38px;cursor:pointer}
+button,select{font:inherit;color:var(--ice);background:#121923;border:1px solid var(--edge);border-radius:0;padding:7px 13px;min-height:38px;cursor:pointer}
 select{appearance:none;padding-right:32px;background:#121923 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6' fill='%238b99ab'/%3E%3C/svg%3E") no-repeat right 12px center}
 button:hover,select:hover{border-color:#5b6d84}
 button:disabled,select:disabled{opacity:.42;cursor:default;border-color:var(--edge)}
 :focus-visible{outline:2px solid var(--ice);outline-offset:2px}
-.main{background:var(--red);color:#06080c;border:0;font-size:20px;letter-spacing:-.03em;padding:15px 26px}
+.main{background:var(--red);color:#06080c;border:0;font-weight:600;font-size:18px;padding:13px 24px}
 .main:hover{background:#ff6a55}
 #mouse{padding:0 20px}
 .row{display:flex;gap:12px;flex-wrap:wrap;margin:26px 0 18px}
 #bar{padding:0 max(20px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));background:var(--panel);border-top:1px solid var(--edge);max-height:46dvh;overflow:auto}
 #tabs{display:flex;flex-wrap:wrap;gap:4px 22px;margin-bottom:12px}
-#tabs [data-tab]{font-size:15px;letter-spacing:-.03em;background:none;border:0;border-top:5px solid transparent;margin-top:-1px;padding:12px 0 8px;color:var(--mute)}
+#tabs [data-tab]{background:none;border:0;border-top:5px solid transparent;margin-top:-1px;padding:12px 0 8px;color:var(--mute)}
 #tabs [data-tab]:hover{color:var(--ice)}
 #tabs [aria-pressed=true]{color:var(--ice);border-color:var(--hot)}
 .pane{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;min-height:62px}
 .pane[hidden]{display:none}
 .fld{display:grid;gap:5px;font-size:13px;color:var(--mute)}
+.fld select,.fld button{font-size:15px}
 .seg{display:flex;flex-wrap:wrap;gap:1px;background:var(--edge);border:1px solid var(--edge);width:fit-content}
 .seg+select{display:none}
 .seg button{flex:1 0 auto;border:0;border-radius:0;min-height:36px;padding:5px 12px;color:var(--mute);background:#0f151d}
 .seg button:hover:not(:disabled){color:var(--ice)}
-.seg button[aria-pressed=true]{background:var(--ice);color:#06080c;opacity:1}
+.seg button[aria-pressed=true]{background:var(--ice);color:#06080c;font-weight:500;opacity:1}
 .seg button[aria-pressed=true]:disabled{background:#6f7d8f}
 input[type=range]{appearance:none;width:124px;height:38px;margin:0;background:none;cursor:pointer;--p:50%}
 input[type=range]::-webkit-slider-runnable-track{height:5px;background:linear-gradient(90deg,var(--ice) var(--p),#2a3646 var(--p))}
@@ -66,17 +67,17 @@ input[type=range]::-webkit-slider-thumb{appearance:none;width:10px;height:23px;m
 input[type=range]::-moz-range-thumb{width:10px;height:23px;background:var(--ice);border:0;border-radius:0}
 input[type=range]:disabled{opacity:.35;cursor:default}
 #credit{flex-basis:100%;margin:0;font-size:13px;color:var(--mute)}#credit a{color:var(--ice)}
-#loopmsg{position:absolute;top:20px;right:24px;font:400 18px/1.3 var(--k);pointer-events:none}
+#loopmsg{position:absolute;top:20px;right:24px;font-size:20px;pointer-events:none}
 .flip #loopmsg{right:auto;left:24px}
 #rec.on{background:var(--red);border-color:var(--red);color:#06080c}
 #bar .end{display:flex;gap:8px;margin:8px 0 0 auto}
-@media(max-height:480px){#intro p{font-size:15px;margin-bottom:8px}h1{font-size:56px;margin-bottom:12px}.row{margin:12px 0}#note{font-size:36px}}
+@media(max-height:480px){#intro p{font-size:15px;margin-bottom:8px}h1{font-size:44px;margin-bottom:10px}.row{margin:12px 0}#note{font-size:36px}}
 /* telefon: sahne bütün ekran, ayarlar üstüne açılan panel */
 .phone body{position:fixed;inset:0;overflow:hidden}
 .phone body:not(.playing) #bar{display:none}
 .phone #bar{position:relative;z-index:2;overflow:visible;max-height:none;padding:0 max(8px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
 .phone #tabs{flex-wrap:nowrap;gap:2px;margin:0;justify-content:space-between}
-.phone #tabs button{padding:9px 6px;font-size:12px;min-height:42px;white-space:nowrap}
+.phone #tabs button{padding:9px 7px;font-size:14px;min-height:42px;white-space:nowrap}
 .phone #tabs .end{gap:4px;margin-top:4px}
 .phone .pane{position:absolute;left:0;right:0;bottom:100%;padding:14px max(12px,env(safe-area-inset-right)) 14px max(12px,env(safe-area-inset-left));background:var(--panel);border-top:1px solid var(--edge);max-height:62dvh;overflow:auto}
 .phone #intro{display:flex;background:rgba(6,8,12,.84)}
@@ -579,7 +580,7 @@ const HEAT=Array.from({length:49},(_,i)=>{
   return st[k].map((c,j)=>Math.round(c+(st[k+1][j]-c)*f)).join();
 });
 const heat=m=>HEAT[Math.round(48*clamp((m-lowM())/(highM()-lowM())))];
-const FONT='"Arial Black","Archivo Black",Arial,sans-serif';
+const FONT='Saira,"Bahnschrift","Segoe UI",sans-serif';
 function resize(){
   const d=Math.min(PHONE?1.5:1.25,devicePixelRatio||1);W=stage.clientWidth||1;H=stage.clientHeight||1;
   cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);
@@ -592,7 +593,7 @@ function draw(now){
   const top=yv(.2),bot=Math.min(yv(.86),H-(PHONE?48:64)),near=cur.midi==null||cur.cut?null:nearest(notesIn(lowM(),highM()),cur.midi);
   const e=cur.midi==null||cur.cut?0:cur.vol,hot=cur.midi==null?"234,240,247":heat(cur.midi);
   // nota telleri: çalan tel titreşir
-  g.textAlign="center";g.font="12px "+FONT;
+  g.textAlign="center";g.font="500 13px "+FONT;
   let lastLabel=-1e9;
   for(const m of notesIn(lowM(),highM())){
     if(real()&&!song())continue; // gerçeğinde nota çizgisi yok, yalnızca şarkı kılavuzunda görünür
@@ -616,7 +617,7 @@ function draw(now){
       g.fillStyle=first?"#141c27":"#0d131b";g.fillRect(x-bw/2,y-h,bw,h);
       if(first){const k=clamp(guide.hold/need(i));g.fillStyle=`rgb(${c})`;g.fillRect(x-bw/2,y-h*k,bw,h*k)}
       g.strokeStyle=`rgba(${c},${first?1:.75-(i-guide.i)*.1})`;g.lineWidth=first?2:1;g.strokeRect(x-bw/2,y-h,bw,h);
-      g.font=`${first?17:11}px ${FONT}`;g.fillStyle=first&&guide.hold/need(i)>.5?"#06080c":first?"#fff":"#b6c2d1";g.fillText(noteName(songMidi(i)),x,y-h/2+(first?6:4));
+      g.font=`${first?600:500} ${first?17:12}px ${FONT}`;g.fillStyle=first&&guide.hold/need(i)>.5?"#06080c":first?"#fff":"#b6c2d1";g.fillText(noteName(songMidi(i)),x,y-h/2+(first?6:4));
       y-=h+5;
     }
   }
@@ -707,9 +708,10 @@ requestAnimationFrame(frame);
 
 // adresin sonuna ?olc eklenirse hız gösterilir
 if(/[?&]olc/.test(location.search)){
-  const el=document.createElement("div");el.style.cssText="position:absolute;top:4px;left:6px;font:12px monospace;pointer-events:none";stage.append(el);
-  let fr=0,ha=0;(function c(){fr++;requestAnimationFrame(c)})();const o=onHands;onHands=(l,t)=>{ha++;o(l,t)};
-  setInterval(()=>{el.textContent=`ekran ${fr}/s, takip ${ha}/s, ${worker?"ayrı "+Math.round(median(times)*1000)+" ms":"ana"}`;fr=ha=0},1000);
+  const el=document.createElement("div");el.style.cssText="position:absolute;bottom:40px;left:24px;font:14px monospace;white-space:pre;pointer-events:none";stage.append(el);
+  let fr=0,ha=0;const raw=[],flt=[],wide=a=>a.length>4?Math.round(100*(Math.max(...a)-Math.min(...a))):"-";
+  const cm=x=>{const[a,b]=zone();return(flip()?1-x:x)*12*S.oct/(b-a)};(function c(){fr++;requestAnimationFrame(c)})();const o=onHands;onHands=(l,t)=>{ha++;o(l,t);const h=hands.find(h=>h.role==="p");if(h){raw.push(cm((h.pt.x-VX)/VW));flt.push(cm(P.x))}};
+  setInterval(()=>{el.textContent=`ekran ${fr}/s, takip ${ha}/s, ${worker?"ayrı "+Math.round(median(times)*1000)+" ms":"ana"}\noynama: el ${wide(raw)} sent, ses ${wide(flt)} sent`;fr=ha=raw.length=flt.length=0},1000);
 }
 
 /* ---- başlat / durdur ---- */
