@@ -706,14 +706,6 @@ function frame(){
 }
 requestAnimationFrame(frame);
 
-// adresin sonuna ?olc eklenirse hız gösterilir
-if(/[?&]olc/.test(location.search)){
-  const el=document.createElement("div");el.style.cssText="position:absolute;bottom:40px;left:24px;font:14px monospace;white-space:pre;pointer-events:none";stage.append(el);
-  let fr=0,ha=0;const raw=[],flt=[],wide=a=>a.length>4?Math.round(100*(Math.max(...a)-Math.min(...a))):"-";
-  const cm=x=>{const[a,b]=zone();return(flip()?1-x:x)*12*S.oct/(b-a)};(function c(){fr++;requestAnimationFrame(c)})();const o=onHands;onHands=(l,t)=>{ha++;o(l,t);const h=hands.find(h=>h.role==="p");if(h){raw.push(cm((h.pt.x-VX)/VW));flt.push(cm(P.x))}};
-  setInterval(()=>{el.textContent=`ekran ${fr}/s, takip ${ha}/s, ${worker?"ayrı "+Math.round(median(times)*1000)+" ms":"ana"}\noynama: el ${wide(raw)} sent, ses ${wide(flt)} sent`;fr=ha=raw.length=flt.length=0},1000);
-}
-
 /* ---- başlat / durdur ---- */
 document.addEventListener("visibilitychange",()=>{if(document.hidden)play(null,0)});
 const point=e=>{
