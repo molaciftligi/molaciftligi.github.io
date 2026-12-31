@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://molaciftligi.github.io/sitemap.xml
